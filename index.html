@@ -3,89 +3,196 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FOBO Scanner: floor, holders and snipers for every fobo.fun token</title>
-<meta name="description" content="Risk report for any fobo.fun token on Robinhood Chain: downside to the floor, floor depth, creator, holder concentration and launch snipers. Read live from the chain.">
+<title>FOBO Scanner: know your floor before you buy</title>
+<meta name="description" content="Paste any fobo.fun token and see how far it can fall before its floor catches it, who holds it, and who sniped the launch. Live from Robinhood Chain.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0b0d0e;--panel:#121618;--line:#1f2629;--text:#e6ecec;--mute:#8a9799;--acc:#3ee6c8;--warn:#f5b84a;--bad:#ff6b6b;--good:#3ee68a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
-header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,13,14,.95);backdrop-filter:blur(6px);z-index:5;flex-wrap:wrap}
-.logo{font-weight:800;letter-spacing:.3px;font-size:18px}.logo span{color:var(--acc)}
-nav{display:flex;gap:4px}
-nav button{background:none;border:1px solid transparent;color:var(--mute);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit}
-nav button.on{color:var(--text);border-color:var(--line);background:var(--panel)}
-.live{margin-left:auto;font-size:12px;color:var(--mute)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px}
-main{max-width:1180px;margin:0 auto;padding:20px}
-.grid{display:grid;grid-template-columns:320px 1fr;gap:20px}
-@media(max-width:860px){.grid{grid-template-columns:1fr}}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.list-head{padding:12px;border-bottom:1px solid var(--line)}
-input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:8px;font:inherit}
-.list{max-height:70vh;overflow:auto}
-.row{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
-.row:hover,.row.on{background:#172024}
-.row .sym{font-weight:600}.row .meta{color:var(--mute);font-size:12px;text-align:right;white-space:nowrap}
-.muted{color:var(--mute)}.small{font-size:12px}
-.report{padding:20px}
-.title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.title h1{margin:0;font-size:26px}
-.addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
-.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
-.kpi .l{color:var(--mute);font-size:12px}.kpi .v{font-size:20px;font-weight:700;margin-top:2px}.kpi .s{color:var(--mute);font-size:12px}
-.meter{height:10px;border-radius:6px;background:#1c2427;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%}
-h2{font-size:16px;margin:24px 0 8px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
-.tag.warn{color:var(--warn);border-color:#5a4520}.tag.bad{color:var(--bad);border-color:#5a2525}.tag.good{color:var(--good);border-color:#1f5a3a}
-.verdict{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);margin-top:4px}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
-.step{color:var(--mute);font-size:13px;margin:6px 0}
-.about{max-width:760px}.about code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:12px}
-footer{color:var(--mute);font-size:12px;text-align:center;padding:30px 20px}
-button.act{background:var(--acc);color:#04211c;border:0;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;font:inherit}
+:root{--bg:#0c1311;--bg2:#101b18;--card:#14211e;--card2:#192a26;--line:#223631;--ink:#eef6f3;--mute:#93aaa3;--mint:#4ef0c8;--mint2:#2bc9a3;--gold:#f2c14e;--red:#ff7a70;--amber:#ffb547;--green:#4ee08e;--r:20px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(12,19,17,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink)}
+.brand:hover{text-decoration:none}
+.face{width:34px;height:34px;border-radius:50%;background:#071210;border:2px solid var(--mint);display:grid;place-items:center;position:relative}
+.face::before,.face::after{content:"";position:absolute;background:var(--mint);border-radius:3px}
+.face::before{width:7px;height:7px;left:8px;top:11px}
+.face::after{width:9px;height:3px;right:7px;top:13px}
+.menu{display:flex;gap:4px;margin-left:auto}
+.menu a{color:var(--mute);padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px}
+.menu a:hover{text-decoration:none;color:var(--ink)}
+.menu a.on{color:#06231c;background:var(--mint)}
+@media(max-width:560px){.brand span{display:none}.menu{gap:2px}.menu a{padding:7px 10px;font-size:14px;white-space:nowrap}}
+.menu a{white-space:nowrap}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">FOBO<span>Scanner</span></div>
-  <nav>
-    <button data-tab="scan" class="on">Token report</button>
-    <button data-tab="snipers">Sniper board</button>
-    <button data-tab="about">How it works</button>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><div class="face"></div><span>FOBO Scanner</span></a>
+  <nav class="menu">
+    <a href="#" data-v="check" class="on">Token check</a>
+    <a href="#bots" data-v="bots">Bot watch</a>
+    <a href="#about" data-v="about">How it works</a>
   </nav>
-  <div class="live" id="live"><span class="dot"></span>Robinhood Chain</div>
-</header>
-<main>
-  <section id="tab-scan">
-    <div class="grid">
-      <div class="panel">
-        <div class="list-head">
-          <input type="search" id="q" placeholder="Search name, symbol or address">
-          <div class="small muted" id="count" style="margin-top:6px"></div>
-        </div>
-        <div class="list" id="list"></div>
-      </div>
-      <div class="panel report" id="report"></div>
-    </div>
-  </section>
-  <section id="tab-snipers" hidden>
-    <div class="panel report">
-      <h1 style="margin:0;font-size:22px">Sniper board</h1>
-      <p class="muted">Wallets that bought in the first 60 seconds of the most recent fobo.fun launches, read live from the chain. A wallet that shows up across many launches is almost certainly a bot.</p>
-      <select id="scanN" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;margin-right:8px"><option value="150">Last 150 launches</option><option value="400">Last 400 launches</option><option value="1000">Last 1,000 launches</option></select><button class="act" id="runSnipers">Scan</button> <span class="small muted">150 takes about 30 seconds</span>
-      <div id="sniperOut" style="margin-top:16px"></div>
-    </div>
-  </section>
-  <section id="tab-about" hidden>
-    <div class="panel report about" id="aboutBox"></div>
-  </section>
+</div></header>
+
+<style>
+.hero{padding:56px 0 30px;text-align:center;background:radial-gradient(900px 380px at 50% -40px,rgba(78,240,200,.16),transparent 70%)}
+.hero h1{font-size:clamp(34px,6vw,54px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.5px}
+.hero h1 em{font-style:normal;color:var(--mint)}
+.hero p{max-width:600px;margin:0 auto 26px;color:var(--mute);font-size:18px}
+.search{position:relative;max-width:620px;margin:0 auto}
+.search input{width:100%;height:60px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:500 17px Outfit,sans-serif;padding:0 24px 0 54px;outline:none;transition:border-color .2s}
+.search input:focus{border-color:var(--mint)}
+.search svg{position:absolute;left:20px;top:19px;width:22px;height:22px;stroke:var(--mute)}
+.drop{position:absolute;left:0;right:0;top:66px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.5);z-index:10;max-height:380px;overflow-y:auto}
+.drop button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;background:none;border:0;color:var(--ink);text-align:left;border-bottom:1px solid var(--line)}
+.drop button:hover,.drop button.hi{background:var(--card2)}
+.drop .n{flex:1}.drop small{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chips span{color:var(--mute);font-size:14px;align-self:center}
+.chip{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:500}
+.chip:hover{border-color:var(--mint)}
+.trust{display:flex;justify-content:center;flex-wrap:wrap;gap:22px;margin-top:22px;color:var(--mute);font-size:14px}
+.trust b{color:var(--ink);font-weight:600}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 0 rgba(78,224,142,.6);animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px rgba(78,224,142,0)}100%{box-shadow:0 0 0 0 rgba(78,224,142,0)}}
+</style>
+<main id="v-check">
+<section class="hero"><div class="wrap">
+  <h1>Know your <em>floor</em><br>before you buy.</h1>
+  <p>Every fobo.fun token has a floor that only goes up. Search any token to see how far it could fall, who holds it, and who sniped the launch.</p>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" autocomplete="off" placeholder="Search any fobo.fun token">
+    <div class="drop" id="drop" hidden></div>
+  </div>
+  <div class="chips" id="chips"><span>Try</span></div>
+  <div class="trust"><div><span class="live"></span>Live from Robinhood Chain</div><div><b id="nTok">1,900+</b> fobo.fun tokens</div><div>No sign-up, no wallet</div></div>
+</div></section>
+
+<style>
+.report{padding:10px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.thead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#06231c;flex:none}
+.thead h2{margin:0;font-size:28px;line-height:1.1}
+.thead .sub{color:var(--mute);font-size:14px}
+.thead .acts{margin-left:auto;display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--mint);text-decoration:none}
+.main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media(max-width:820px){.main{grid-template-columns:1fr}}
+/* gauge */
+.gauge{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:stretch}
+@media(max-width:520px){.gauge{grid-template-columns:64px 1fr;gap:14px}.pole{height:250px}.pole .tag{left:4px;font-size:11px;padding:1px 6px}.card{padding:16px}.kv{font-size:14px}.lede{font-size:16px}.thead .acts{margin-left:0}}
+.pole{position:relative;height:300px;border-radius:16px;background:linear-gradient(180deg,#1b2d29,#13201d);border:1px solid var(--line);overflow:hidden}
+.pole .gap{position:absolute;left:0;right:0;top:14%;background:linear-gradient(180deg,rgba(255,122,112,.35),rgba(255,181,71,.25));border-top:3px solid var(--ink)}
+.pole .wall{position:absolute;left:0;right:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(242,193,78,.55) 0 8px,rgba(242,193,78,.35) 8px 16px);border-top:3px solid var(--gold)}
+.pole .tag{position:absolute;left:8px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.big{font-size:clamp(40px,7vw,60px);font-weight:800;line-height:1;letter-spacing:-1px}
+.lede{font-size:18px;margin:10px 0 16px}
+.rows{display:grid;gap:10px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.kv b{font-weight:600;text-align:right}
+/* verdict */
+.score{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;margin-bottom:14px}
+.checks{display:grid;gap:12px}
+.ck{display:flex;gap:12px;align-items:flex-start}
+.ic{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px;color:#0c1311;margin-top:1px}
+.ic.good{background:var(--green)}.ic.warn{background:var(--amber)}.ic.bad{background:var(--red)}
+.ck b{display:block;font-weight:600}.ck span{color:var(--mute);font-size:14px}
+/* details */
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-top:14px;overflow:hidden}
+summary{list-style:none;cursor:pointer;padding:18px 22px;display:flex;align-items:center;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary h3{margin:0;font-size:18px;flex:1}
+summary .pill{color:var(--mute);font-size:14px}
+summary::after{content:"";width:10px;height:10px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s;margin-left:6px}
+details[open] summary::after{transform:rotate(-135deg)}
+.dbody{padding:0 22px 20px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:28px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.bar .t{position:relative;height:30px;border-radius:8px;background:var(--bg2);overflow:hidden}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--mint2),var(--mint));opacity:.35}
+.bar .t span{position:relative;line-height:30px;padding-left:10px}
+.bar .v{text-align:right;font-weight:600}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.badge.c{background:rgba(255,181,71,.18);color:var(--amber)}.badge.b{background:rgba(255,122,112,.18);color:var(--red)}.badge.s{background:rgba(78,240,200,.15);color:var(--mint)}
+.tl{display:grid;gap:6px}
+.tlr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg2);font-size:14px}
+.tlr .w{font-weight:700;color:var(--mint)}
+/* loading */
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--card2) 25%,#1f332e 50%,var(--card2) 75%);background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.st{font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.st.on{border-color:var(--mint);color:var(--mint)}.st.ok{color:var(--ink)}
+.st.ok::before{content:"✓ ";color:var(--green)}
+.err{color:var(--red)}
+/* recent */
+.recent h3{font-size:20px;margin:34px 0 12px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:var(--ink);display:flex;gap:10px;align-items:center}
+.rc:hover{border-color:var(--mint)}
+.rc .av{width:36px;height:36px;font-size:13px}
+.rc b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc small{color:var(--mute)}
+</style>
+<section class="report"><div class="wrap">
+  <div id="report"></div>
+  <div class="recent"><h3>Newest launches</h3><div class="rgrid" id="recent"></div></div>
+</div></section>
 </main>
-<footer>FOBO Scanner · built for #FOBOHackathon · data read directly from Robinhood Chain (chain ID 4663) · not financial advice</footer>
+
+<style>
+.page{padding:46px 0 60px}
+.page h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 12px}
+.page .intro{color:var(--mute);font-size:18px;max-width:640px;margin:0 0 24px}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:12px 16px;font:500 16px Outfit,sans-serif}
+.go{background:var(--mint);color:#06231c;border:0;border-radius:999px;padding:12px 24px;font-weight:700;font-size:16px}
+.go:disabled{opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:24px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat .n{font-size:32px;font-weight:800;line-height:1.1}.stat .l{color:var(--mute);font-size:14px}
+.list{display:grid;gap:8px}
+.li{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,.7fr));gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px}
+.li.h{background:none;border:0;color:var(--mute);padding-block:0}
+@media(max-width:600px){.li{grid-template-columns:minmax(0,1fr) auto}.li .hide{display:none}}
+.about{max-width:760px}
+.about h2{font-size:22px;margin:30px 0 8px}
+.about li{margin:6px 0}
+.addrs{display:grid;gap:8px}
+.addrs div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding:26px 0 40px;text-align:center}
+</style>
+<main id="v-bots" class="page" hidden><div class="wrap">
+  <h1>Bot watch</h1>
+  <p class="intro">Some wallets buy every new fobo.fun token in its first minute. Scan recent launches to see who they are, and which creators are pumping out token after token.</p>
+  <div class="ctrl">
+    <select id="scanN"><option value="150">Last 150 launches</option><option value="400">Last 400 launches</option><option value="1000">Last 1,000 launches</option></select>
+    <button class="go" id="runBots">Start scan</button>
+    <span class="mute" style="font-size:14px">150 launches takes about 30 seconds</span>
+  </div>
+  <div id="botOut"></div>
+</div></main>
+
+<main id="v-about" class="page" hidden><div class="wrap about" id="aboutBox"></div></main>
+
+<footer><div class="wrap">Built for <a href="https://x.com/search?q=%23FOBOHackathon" target="_blank" rel="noopener">#FOBOHackathon</a> · Reads Robinhood Chain directly, nothing stored · Not financial advice · <a href="https://github.com/Guzman0/fobo-scanner" target="_blank" rel="noopener">Source on GitHub</a></div></footer>
 
 <script>
+{
 // ---------- chain constants ----------
 const RPC = 'https://rpc.mainnet.chain.robinhood.com';
 const EXPLORER = 'https://robinhoodchain.blockscout.com';
@@ -284,214 +391,313 @@ async function launchBuys(t) {
   return buys.map(b => ({ wallet: fromOf.get(b.tx), block: b.block, sec: b.ts - t.time, spent: Number(-b.a0) / Math.pow(10, qdec(t.quote)), got: Number(b.a1) / 1e18, tx: b.tx }));
 }
 
-// ---------- risk verdict ----------
-function verdict(r) {
-  const flags = [];
-  if (r.untraded) return [['warn', 'Almost nothing has been bought yet: over 99% of supply is still in the pool, so there is no floor or holder picture to read']];
-  if (r.downside != null) {
-    if (r.downside <= 0.3) flags.push(['good', `Floor is close: worst case about −${pct(r.downside)} from here`]);
-    else if (r.downside <= 0.7) flags.push(['warn', `Floor is ${pct(r.downside)} below the price`]);
-    else flags.push(['bad', `Floor is far: price could fall ${pct(r.downside)} before the floor catches it`]);
-  } else flags.push(['warn', 'No floor wall found yet']);
+
+// ================= UI =================
+const $ = id => document.getElementById(id);
+const COLORS = ['#4ef0c8', '#f2c14e', '#7fb2ff', '#ff9f80', '#c39bff', '#7fe39a', '#ffd36e', '#6fe0e8'];
+const avColor = a => COLORS[parseInt(a.slice(2, 8), 16) % COLORS.length];
+const initials = sym => esc((sym || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?');
+const avatar = t => `<div class="av" style="background:${avColor(t.token)}">${initials(t.symbol)}</div>`;
+const xlink = (kind, v, label) => `<a href="${EXPLORER}/${kind}/${v}" target="_blank" rel="noopener">${label || short(v)}</a>`;
+const daysAgo = t => { if (!t) return ''; const d = (Date.now() / 1000 - t) / 86400; return d < 1 ? 'today' : d < 2 ? 'yesterday' : Math.round(d) + ' days ago'; };
+
+// ---------- verdict ----------
+function checks(r, t) {
+  const out = [];
+  if (r.untraded) return [['warn', 'No trading yet', 'Over 99% of the supply is still in the pool, so there is nothing to judge yet.']];
+  if (r.downside == null) out.push(['warn', 'No floor found yet', 'The floor wall appears once the token has traded.']);
+  else if (r.downside <= 0.3) out.push(['good', `Floor is close: worst case −${pct(r.downside)}`, 'Even if everyone sold, the floor catches the price near here.']);
+  else if (r.downside <= 0.9) out.push(['warn', `Floor is ${pct(r.downside)} below the price`, 'Normal for a young token, but a real drop is possible before the floor starts buying.']);
+  else out.push(['bad', `Floor is far: up to −${pct(r.downside)}`, 'The price can fall a long way before the floor catches it.']);
   if (r.top10 != null) {
-    if (r.top10 > 0.5) flags.push(['bad', `Top 10 wallets hold ${pct(r.top10)} of supply`]);
-    else if (r.top10 > 0.25) flags.push(['warn', `Top 10 wallets hold ${pct(r.top10)} of supply`]);
-    else flags.push(['good', `Holdings are spread out (top 10 hold ${pct(r.top10)})`]);
+    if (r.top10 > 0.5) out.push(['bad', `Top 10 wallets hold ${pct(r.top10)}`, 'A few wallets could move the price a lot.']);
+    else if (r.top10 > 0.25) out.push(['warn', `Top 10 wallets hold ${pct(r.top10)}`, 'Ownership is somewhat concentrated.']);
+    else out.push(['good', `Spread out: top 10 hold ${pct(r.top10)}`, 'No small group controls the supply.']);
   }
   if (r.creatorShare != null) {
-    if (r.creatorShare > 0.1) flags.push(['bad', `Creator still holds ${pct(r.creatorShare)}`]);
-    else if (r.creatorShare > 0.03) flags.push(['warn', `Creator holds ${pct(r.creatorShare)}`]);
-    else flags.push(['good', `Creator holds ${pct(r.creatorShare)}`]);
+    if (r.creatorShare > 0.1) out.push(['bad', `Creator still holds ${pct(r.creatorShare)}`, 'The creator could sell a big bag.']);
+    else if (r.creatorShare > 0.03) out.push(['warn', `Creator holds ${pct(r.creatorShare)}`, 'Worth keeping an eye on.']);
+    else out.push(['good', `Creator holds ${pct(r.creatorShare)}`, 'No big creator bag left to dump.']);
   }
-  if (r.bundled) flags.push(['bad', `${r.bundled} wallets bought in same-block bundles at launch, a sign of one operator`]);
-  if (r.sniperShare != null) {
-    if (r.sniperShare > 0.2) flags.push(['bad', `Launch snipers took ${pct(r.sniperShare)} of supply in the first minute`]);
-    else if (r.sniperShare > 0.05) flags.push(['warn', `Launch snipers took ${pct(r.sniperShare)} of supply in the first minute`]);
-    else flags.push(['good', `Little sniping at launch (${pct(r.sniperShare)} of supply)`]);
+  if (r.bundled) out.push([r.bundledShare > 0.05 ? 'bad' : 'warn', `${r.bundled} wallets bought in bundles at launch`, 'Several wallets buying in the same block usually means one bot operator.']);
+  if (r.sniperShare != null && !r.untraded) {
+    if (r.sniperShare > 0.2) out.push(['bad', `Snipers took ${pct(r.sniperShare)} in minute one`, 'Early bots hold a large share they may sell into you.']);
+    else if (r.sniperShare > 0.05) out.push(['warn', `Snipers took ${pct(r.sniperShare)} in minute one`, 'Some early bot buying.']);
+    else out.push(['good', 'Clean launch', `First-minute buyers took only ${pct(r.sniperShare)} of supply.`]);
   }
-  return flags;
+  return out;
+}
+function scoreOf(cs) {
+  const bad = cs.filter(c => c[0] === 'bad').length, warn = cs.filter(c => c[0] === 'warn').length;
+  if (bad >= 2) return ['High risk', 'var(--red)', 'rgba(255,122,112,.15)'];
+  if (bad === 1 || warn >= 2) return ['Be careful', 'var(--amber)', 'rgba(255,181,71,.15)'];
+  return ['Looks healthy', 'var(--green)', 'rgba(78,224,142,.15)'];
 }
 
-// ---------- report UI ----------
+// ---------- report ----------
 let current = null;
-async function openReport(addr) {
+function shell(t) {
+  const qs = qsym(t.quote);
+  $('report').innerHTML = `
+  <div class="card" id="top">
+    <div class="thead">
+      ${avatar(t)}
+      <div><h2>${esc(t.symbol || '?')}</h2><div class="sub">${esc(t.name)} · traded in ${esc(qs)} · launched ${daysAgo(t.time)}</div></div>
+      <div class="acts">
+        <a class="btn" href="${EXPLORER}/token/${t.token}" target="_blank" rel="noopener">Explorer ↗</a>
+        <button class="btn" id="share">Copy link</button>
+      </div>
+    </div>
+    <div class="steps" id="steps"><span class="st on" data-s="0">Price and floor</span><span class="st" data-s="1">Holders</span><span class="st" data-s="2">Launch buyers</span></div>
+    <div class="main">
+      <div class="card" style="background:var(--bg2)" id="gaugeBox"><div class="sk" style="height:300px"></div></div>
+      <div class="card" style="background:var(--bg2)" id="verdictBox"><div class="sk" style="height:28px;width:40%;margin-bottom:16px"></div><div class="sk" style="height:220px"></div></div>
+    </div>
+  </div>
+  <div id="more"></div>`;
+  $('share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('share').textContent = 'Copied'; } catch { $('share').textContent = 'Copy the address bar'; } };
+}
+function step(i) { document.querySelectorAll('#steps .st').forEach(s => { const n = +s.dataset.s; s.className = 'st' + (n < i ? ' ok' : n === i ? ' on' : ''); }); }
+
+async function openReport(addr, scroll) {
   const t = byToken.get(addr.toLowerCase());
-  const el = document.getElementById('report');
-  if (!t) { el.innerHTML = `<p>That address isn't a fobo.fun token.</p>`; return; }
-  current = t.token; location.hash = '#/token/' + t.token;
-  document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.t === t.token));
-  const q = t.quote, qs = qsym(q);
-  el.innerHTML = `
-    <div class="title"><h1>${esc(t.symbol || '?')}</h1><span class="muted">${esc(t.name)}</span><span class="tag">quoted in ${esc(qs)}</span></div>
-    <div class="small muted">Token ${link('token', t.token, t.token)} · Pool <span class="addr">${short(t.id)}</span> · Launched ${t.time ? new Date(t.time * 1000).toUTCString().replace(' GMT', ' UTC') : 'block ' + t.block} ${link('tx', t.tx, 'launch tx')}</div>
-    <div id="steps"><p class="step"><span class="spin"></span>Reading price and floor from the chain…</p></div>
-    <div id="body"></div>`;
-  const steps = document.getElementById('steps'), body = document.getElementById('body');
-  const step = m => { steps.innerHTML = `<p class="step"><span class="spin"></span>${m}</p>`; };
+  if (!t) { $('report').innerHTML = `<div class="card">That address isn't a fobo.fun token.</div>`; return; }
+  current = t.token;
+  if (location.hash !== '#/token/' + t.token) history.replaceState(null, '', '#/token/' + t.token);
+  shell(t);
+  if (scroll) $('report').scrollIntoView({ block: 'start' });
+  const q = t.quote, qu = quoteUsd(q);
   try {
     const r = {};
-    const sw = await latestSwap(t);
-    if (current !== t.token) return;
-    r.tick = sw ? sw.tick : null;
+    const sw = await latestSwap(t); if (current !== t.token) return;
     r.price = sw ? tokenPrice(sw.tick, q) : null;
-    const fs = await floorState(t, r.tick);
-    if (current !== t.token) return;
+    const fs = await floorState(t, sw ? sw.tick : null); if (current !== t.token) return;
     r.floorPrice = fs.floor ? tokenPrice(fs.floorTick, q) : null;
     r.downside = r.price && r.floorPrice ? Math.max(0, 1 - r.floorPrice / r.price) : null;
-    r.depth = fs.depth;
-    const qu = quoteUsd(q);
-    renderTop(t, r, fs, qu, body);
-    step('Counting holders…');
-    const h = await holders(t);
-    if (current !== t.token) return;
-    const circ = h.supply;
-    r.untraded = h.inPool / circ > 0.99;
-    r.top10 = h.list.slice(0, 10).reduce((a, x) => a + x.v, 0) / circ;
+    r.depth = fs.depth; r.steps = fs.steps;
+    renderGauge(t, r, qu);
+    step(1);
+    const h = await holders(t); if (current !== t.token) return;
+    r.untraded = h.inPool / h.supply > 0.99;
+    r.top10 = h.list.slice(0, 10).reduce((a, x) => a + x.v, 0) / h.supply;
     const cb = h.list.find(x => x.a === (t.creator || '').toLowerCase());
-    r.creatorShare = (cb ? cb.v : 0) / circ;
-    step('Finding launch snipers…');
-    const buys = await launchBuys(t);
-    if (current !== t.token) return;
-    const sn = buys.filter(b => b.wallet && b.wallet !== (t.creator || '').toLowerCase());
-    r.sniperShare = sn.reduce((a, b) => a + b.got, 0) / circ;
-    { const pb = new Map(); for (const b of sn) { const x = pb.get(b.block) || new Set(); x.add(b.wallet); pb.set(b.block, x); } const bw = new Set(); for (const x of pb.values()) if (x.size >= 3) x.forEach(w => bw.add(w)); r.bundled = bw.size; }
-    steps.innerHTML = '';
-    renderRest(t, r, h, buys, body, qu);
+    r.creatorShare = (cb ? cb.v : 0) / h.supply;
+    step(2);
+    const buys = await launchBuys(t); if (current !== t.token) return;
+    const creator = (t.creator || '').toLowerCase();
+    const sn = buys.filter(b => b.wallet && b.wallet !== creator);
+    r.sniperShare = sn.reduce((a, b) => a + b.got, 0) / h.supply;
+    const pb = new Map(); for (const b of sn) { const x = pb.get(b.block) || new Set(); x.add(b.wallet); pb.set(b.block, x); }
+    const bundled = new Set(); for (const x of pb.values()) if (x.size >= 3) x.forEach(w => bundled.add(w));
+    r.bundled = bundled.size; r.bundledShare = sn.filter(b => bundled.has(b.wallet)).reduce((a, b) => a + b.got, 0) / h.supply;
+    step(3); $('steps').remove();
+    renderVerdict(t, r);
+    renderMore(t, r, h, buys, bundled);
   } catch (e) {
-    steps.innerHTML = `<p class="step" style="color:var(--bad)">Couldn't finish reading the chain: ${esc(e.message)}. <a href="#" onclick="openReport('${t.token}');return false">Try again</a></p>`;
+    $('verdictBox').innerHTML = `<p class="err">The chain is busy right now (${esc(e.message)}).</p><button class="go" id="retry">Try again</button>`;
+    $('retry').onclick = () => openReport(t.token);
   }
 }
-function renderTop(t, r, fs, qu, body) {
+
+function renderGauge(t, r, qu) {
   const qs = qsym(t.quote);
+  const money = (x) => qu ? usd(x * qu) : `${fmt(x)} ${esc(qs)}`;
+  if (r.price == null) { $('gaugeBox').innerHTML = `<p class="mute">This token hasn't traded yet.</p>`; return; }
   const dn = r.downside;
-  const col = dn == null ? 'var(--mute)' : dn <= 0.3 ? 'var(--good)' : dn <= 0.7 ? 'var(--warn)' : 'var(--bad)';
-  body.innerHTML = `
-    <div class="kpis">
-      <div class="kpi"><div class="l">Price</div><div class="v">${fmt(r.price)} <span class="small muted">${esc(qs)}</span></div><div class="s">${qu ? usd(r.price * qu) : ''}</div></div>
-      <div class="kpi"><div class="l">Floor price</div><div class="v">${fmt(r.floorPrice)} <span class="small muted">${esc(qs)}</span></div><div class="s">${qu && r.floorPrice ? usd(r.floorPrice * qu) : 'rises, never falls'}</div></div>
-      <div class="kpi"><div class="l">Downside to floor</div><div class="v" style="color:${col}">${dn == null ? '—' : '−' + pct(dn)}</div><div class="meter"><i style="width:${dn == null ? 0 : Math.min(100, dn * 100)}%;background:${col}"></i></div></div>
-      <div class="kpi"><div class="l">Floor wall depth</div><div class="v">${fmt(r.depth)} <span class="small muted">${esc(qs)}</span></div><div class="s">${qu && r.depth ? usd(r.depth * qu) + ' ready to buy' : 'ready to buy at the floor'}</div></div>
-    </div>
-    <div class="small muted">Floor has stepped up ${fs.steps ?? 0} time${fs.steps === 1 ? '' : 's'}${fs.lastMove ? ` · last move at block ${fs.lastMove}` : ''}. The floor is the fobo hook's own liquidity wall below the price, so it can't be pulled.</div>
-    <div id="rest"><p class="step"><span class="spin"></span>Loading holders and snipers…</p></div>`;
+  const col = dn == null ? 'var(--mute)' : dn <= 0.3 ? 'var(--green)' : dn <= 0.9 ? 'var(--amber)' : 'var(--red)';
+  // pole: top 14% = price line, wall height = floor share of price
+  const wallH = dn == null ? 0 : Math.max(6, (1 - dn) * 86);
+  $('gaugeBox').innerHTML = `
+    <div class="gauge">
+      <div class="pole">
+        <div class="gap" style="bottom:${wallH}%"></div>
+        <div class="wall" style="height:${wallH}%"></div>
+        <span class="tag" style="top:calc(14% + 6px);background:var(--ink);color:#0c1311">Now</span>
+        ${dn != null ? `<span class="tag" style="bottom:calc(${wallH}% + 6px);background:var(--gold);color:#2a1d00">Floor</span>` : ''}
+      </div>
+      <div>
+        <div class="mute" style="font-size:14px;font-weight:500">Worst-case drop</div>
+        <div class="big" style="color:${col}">${dn == null ? '—' : '−' + pct(dn)}</div>
+        <p class="lede">${dn == null ? 'No floor wall found yet.' : dn < 0.02 ? 'The price is sitting right on its floor.' : `If everyone sold, the floor would catch the price at <b>${money(r.floorPrice)}</b>.`}</p>
+        <div class="rows">
+          <div class="kv"><span class="mute">Price now</span><b>${money(r.price)}</b></div>
+          <div class="kv"><span class="mute">Floor price</span><b style="color:var(--gold)">${r.floorPrice ? money(r.floorPrice) : '—'}</b></div>
+          <div class="kv"><span class="mute">Waiting in the floor</span><b>${r.depth ? `${fmt(r.depth)} ${esc(qs)}${qu ? ' · ' + usd(r.depth * qu) : ''}` : '—'}</b></div>
+          <div class="kv"><span class="mute">Times the floor rose</span><b>${r.steps ?? 0}</b></div>
+        </div>
+      </div>
+    </div>`;
 }
-function renderRest(t, r, h, buys, body, qu) {
-  const qs = qsym(t.quote);
-  const creator = (t.creator || '').toLowerCase();
+function renderVerdict(t, r) {
+  const cs = checks(r, t), [label, col, bg] = scoreOf(cs);
+  $('verdictBox').innerHTML = `
+    <div class="score" style="color:${col};background:${bg}">${label}</div>
+    <div class="checks">${cs.map(([k, a, b]) => `<div class="ck"><div class="ic ${k}">${k === 'good' ? '✓' : k === 'warn' ? '!' : '✕'}</div><div><b>${esc(a)}</b><span>${esc(b)}</span></div></div>`).join('')}</div>`;
+}
+function renderMore(t, r, h, buys, bundled) {
+  const qs = qsym(t.quote), creator = (t.creator || '').toLowerCase();
   const sniperSet = new Set(buys.map(b => b.wallet));
-  // bundles: 3+ different wallets buying in the same block is a sign of one operator
-  const perBlock = new Map(); for (const b of buys) { if (!b.wallet || b.wallet === creator) continue; const x = perBlock.get(b.block) || new Set(); x.add(b.wallet); perBlock.set(b.block, x); }
-  const bundled = new Set(); for (const ws of perBlock.values()) if (ws.size >= 3) ws.forEach(w => bundled.add(w));
-  const flags = verdict(r);
-  const rows = h.list.slice(0, 10).map((x, i) => `<tr><td>${i + 1}</td><td>${link('address', x.a)}${x.a === creator ? '<span class="tag warn">creator</span>' : ''}${sniperSet.has(x.a) && x.a !== creator ? '<span class="tag bad">sniper</span>' : ''}</td><td class="num">${fmt(x.v)}</td><td class="num">${pct(x.v / h.supply)}</td></tr>`).join('');
-  const brow = buys.slice(0, 25).map(b => `<tr><td class="num">+${b.sec}s</td><td>${b.wallet ? link('address', b.wallet) : '?'}${b.wallet === creator ? '<span class="tag warn">creator</span>' : ''}${bundled.has(b.wallet) ? '<span class="tag bad">bundle</span>' : ''}</td><td class="num">${fmt(b.spent)} ${esc(qs)}</td><td class="num">${pct(b.got / h.supply)}</td><td>${link('tx', b.tx, 'tx')}</td></tr>`).join('');
-  document.getElementById('rest').innerHTML = `
-    <h2>Verdict</h2>
-    <div class="verdict">${flags.map(([k, m]) => `<div><span class="tag ${k}" style="margin:0 8px 0 0">${k === 'good' ? 'ok' : k === 'warn' ? 'watch' : 'risk'}</span>${esc(m)}</div>`).join('')}</div>
-    <h2>Creator</h2>
-    <div>${t.creator ? link('address', t.creator, t.creator) : 'unknown'} · holds ${pct(r.creatorShare)} of supply</div>
-    <h2>Top holders <span class="muted small">(excluding the pool and hook · ${h.list.length} holders · ${fmt(h.inPool)} ${esc(t.symbol)} in the pool)</span></h2>
-    <table><tr><th>#</th><th>Wallet</th><th class="num">Balance</th><th class="num">Share</th></tr>${rows || '<tr><td colspan=4 class="muted">No holders found</td></tr>'}</table>
-    <h2>Bought in the first 60 seconds <span class="muted small">(${buys.length} buys${bundled.size ? ` · ${bundled.size} wallets bought in bundles of 3+ in one block` : ''})</span></h2>
-    <table><tr><th class="num">When</th><th>Wallet</th><th class="num">Spent</th><th class="num">Supply</th><th></th></tr>${brow || '<tr><td colspan=5 class="muted">Nobody bought in the first minute</td></tr>'}</table>`;
+  const top = h.list.slice(0, 10), max = top[0] ? top[0].v / h.supply : 1;
+  const bars = top.map((x, i) => {
+    const sh = x.v / h.supply;
+    const tags = (x.a === creator ? '<span class="badge c">creator</span>' : '') + (sniperSet.has(x.a) && x.a !== creator ? '<span class="badge b">sniper</span>' : '');
+    return `<div class="bar"><span class="mute">${i + 1}</span><div class="t"><i style="width:${(sh / max) * 100}%"></i><span>${xlink('address', x.a)}${tags}</span></div><span class="v">${pct(sh)}</span></div>`;
+  }).join('');
+  const tl = buys.slice(0, 30).map(b => `<div class="tlr"><span class="w">+${b.sec}s</span><span>${b.wallet ? xlink('address', b.wallet) : '?'}${b.wallet === creator ? '<span class="badge c">creator</span>' : ''}${bundled.has(b.wallet) ? '<span class="badge b">bundle</span>' : ''}</span><span>${fmt(b.spent)} ${esc(qs)} · ${pct(b.got / h.supply)} ${xlink('tx', b.tx, '↗')}</span></div>`).join('');
+  $('more').innerHTML = `
+    <details>
+      <summary><h3>Who holds it</h3><span class="pill">${h.list.length.toLocaleString()} holders · top 10 own ${pct(r.top10)}</span></summary>
+      <div class="dbody"><div class="bars">${bars || '<p class="mute">No holders yet.</p>'}</div>
+      <p class="mute" style="font-size:13px;margin:12px 0 0">The pool and the floor hook are left out. ${fmt(h.inPool)} ${esc(t.symbol)} is still in the pool. Creator: ${t.creator ? xlink('address', t.creator) : 'unknown'}.</p></div>
+    </details>
+    <details>
+      <summary><h3>Who bought in the first minute</h3><span class="pill">${buys.length} buys${bundled.size ? ` · ${bundled.size} bundled` : ''}</span></summary>
+      <div class="dbody">${tl ? `<div class="tl">${tl}</div>` : '<p class="mute">Nobody bought in the first 60 seconds.</p>'}
+      <p class="mute" style="font-size:13px;margin:12px 0 0">Launch tax starts at 90% and falls over the first 60 seconds. A "bundle" is three or more wallets buying in the same block.</p></div>
+    </details>
+    <details>
+      <summary><h3>Check it yourself</h3><span class="pill">contract and pool</span></summary>
+      <div class="dbody addrs">
+        <div><span class="mute">Token</span>${xlink('token', t.token, `<span class="mono">${t.token}</span>`)}</div>
+        <div><span class="mute">Pool ID</span><span class="mono">${t.id}</span></div>
+        <div><span class="mute">Launch transaction</span>${xlink('tx', t.tx, `<span class="mono">${short(t.tx)}</span>`)}</div>
+        <div><span class="mute">Floor hook</span>${xlink('address', HOOK, `<span class="mono">${short(HOOK)}</span>`)}</div>
+      </div>
+    </details>`;
 }
 
-// ---------- list UI ----------
-function renderList() {
-  const q = document.getElementById('q').value.trim().toLowerCase();
-  const items = DB.tokens.filter(t => !q || (t.symbol || '').toLowerCase().includes(q) || (t.name || '').toLowerCase().includes(q) || t.token.includes(q));
-  document.getElementById('count').textContent = `${items.length.toLocaleString()} of ${DB.tokens.length.toLocaleString()} fobo.fun tokens`;
-  document.getElementById('list').innerHTML = items.slice(0, 300).map(t => `<div class="row${t.token === current ? ' on' : ''}" data-t="${t.token}"><div><div class="sym">${esc(t.symbol || '?')}${t.token === FOBO ? '<span class="tag good">platform</span>' : ''}</div><div class="small muted">${esc((t.name || '').slice(0, 28))}</div></div><div class="meta">${esc(qsym(t.quote))}<br>${ago(t.time)}</div></div>`).join('');
+// ---------- search ----------
+let hi = -1, matches = [];
+function search(v) {
+  v = v.trim().toLowerCase();
+  if (!v) return [];
+  const exact = [], starts = [], rest = [];
+  for (const t of DB.tokens) {
+    const s = (t.symbol || '').toLowerCase(), n = (t.name || '').toLowerCase();
+    if (t.token === v || s === v) exact.push(t);
+    else if (s.startsWith(v) || n.startsWith(v) || t.token.startsWith(v)) starts.push(t);
+    else if (s.includes(v) || n.includes(v)) rest.push(t);
+  }
+  return [...exact, ...starts, ...rest].slice(0, 8);
 }
-document.getElementById('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openReport(r.dataset.t); });
-document.getElementById('q').addEventListener('input', () => {
-  renderList();
-  const v = document.getElementById('q').value.trim().toLowerCase();
-  if (/^0x[0-9a-f]{40}$/.test(v) && byToken.has(v)) openReport(v);
+function showDrop() {
+  const d = $('drop');
+  if (!matches.length) { d.hidden = !$('q').value.trim(); d.innerHTML = '<div style="padding:14px 16px" class="mute">No fobo.fun token matches that.</div>'; return; }
+  d.hidden = false;
+  d.innerHTML = matches.map((t, i) => `<button data-t="${t.token}" class="${i === hi ? 'hi' : ''}">${avatar(t).replace('class="av"', 'class="av" style="width:34px;height:34px;font-size:12px;background:' + avColor(t.token) + '"')}<span class="n"><b>${esc(t.symbol)}</b> <small>${esc((t.name || '').slice(0, 30))}</small></span><small>${daysAgo(t.time)}</small></button>`).join('');
+}
+$('q').addEventListener('input', () => { matches = search($('q').value); hi = -1; showDrop(); });
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, matches.length - 1); showDrop(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { hi = Math.max(hi - 1, 0); showDrop(); e.preventDefault(); }
+  else if (e.key === 'Enter') { const t = matches[hi >= 0 ? hi : 0]; if (t) pick(t.token); }
+  else if (e.key === 'Escape') $('drop').hidden = true;
 });
+$('drop').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pick(b.dataset.t); });
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('drop').hidden = true; });
+function pick(addr) { $('drop').hidden = true; $('q').value = ''; $('q').blur(); openReport(addr, true); }
+document.addEventListener('click', e => { const c = e.target.closest('[data-pick]'); if (c) { e.preventDefault(); pick(c.dataset.pick); } });
 
-// ---------- sniper board ----------
-document.getElementById('runSnipers').addEventListener('click', async () => {
-  const out = document.getElementById('sniperOut');
-  const recent = DB.tokens.filter(t => t.block < head - 1500).slice(0, +document.getElementById('scanN').value || SCAN_N);
-  const agg = new Map(); let done = 0, totalBuys = 0;
-  out.innerHTML = `<p class="step"><span class="spin"></span>Scanning launches… 0/${recent.length}</p>`;
+function renderHome() {
+  $('nTok').textContent = DB.tokens.length.toLocaleString();
+  const picks = [byToken.get(FOBO), ...DB.tokens.filter(t => t.token !== FOBO).slice(0, 3)].filter(Boolean);
+  $('chips').innerHTML = '<span>Try</span>' + picks.map(t => `<button class="chip" data-pick="${t.token}">${esc(t.symbol)}</button>`).join('');
+  $('recent').innerHTML = DB.tokens.slice(0, 12).map(t => `<button class="rc" data-pick="${t.token}">${avatar(t)}<div><b>${esc(t.symbol)}</b><small>${esc(qsym(t.quote))} · ${daysAgo(t.time)}</small></div></button>`).join('');
+}
+
+// ---------- bot watch ----------
+$('runBots').addEventListener('click', async () => {
+  const btn = $('runBots'), out = $('botOut');
+  const n = +$('scanN').value || SCAN_N;
+  const recent = DB.tokens.filter(t => t.block < head - 1500).slice(0, n);
+  btn.disabled = true;
+  const agg = new Map(); let done = 0, total = 0;
+  const prog = () => { out.innerHTML = `<div class="stats"><div class="stat"><div class="n">${done}/${recent.length}</div><div class="l">launches scanned</div><div class="sk" style="height:6px;margin-top:10px;width:${(done / recent.length) * 100}%;min-width:4%"></div></div></div>`; };
+  prog();
   for (const t of recent) {
     try {
-      const buys = await launchBuys(t);
-      totalBuys += buys.length;
-      const seen = new Set();
+      const buys = await launchBuys(t); total += buys.length; const seen = new Set();
       for (const b of buys) {
         if (!b.wallet || b.wallet === (t.creator || '').toLowerCase()) continue;
-        const a = agg.get(b.wallet) || { w: b.wallet, launches: 0, buys: 0, spentEth: 0, fastest: 999, tokens: [] };
-        a.buys++; if (!seen.has(b.wallet)) { a.launches++; a.tokens.push(t.symbol); seen.add(b.wallet); }
-        const e = quoteInEth(t.quote); if (e != null) a.spentEth += b.spent * e;
+        const a = agg.get(b.wallet) || { w: b.wallet, launches: 0, fastest: 999, eth: 0, toks: [] };
+        if (!seen.has(b.wallet)) { a.launches++; a.toks.push(t); seen.add(b.wallet); }
+        const e = quoteInEth(t.quote); if (e != null) a.eth += b.spent * e;
         a.fastest = Math.min(a.fastest, b.sec); agg.set(b.wallet, a);
       }
     } catch (e) { console.warn(e); }
-    done++; out.innerHTML = `<p class="step"><span class="spin"></span>Scanning launches… ${done}/${recent.length}</p>`;
+    done++; prog();
   }
   const list = [...agg.values()].sort((a, b) => b.launches - a.launches || a.fastest - b.fastest);
-  const cr = new Map(); for (const t of recent) if (t.creator) { const k = t.creator.toLowerCase(); const x = cr.get(k) || { w: k, n: 0, syms: [] }; x.n++; x.syms.push(t.symbol); cr.set(k, x); }
+  const cr = new Map(); for (const t of recent) if (t.creator) { const k = t.creator.toLowerCase(); const x = cr.get(k) || { w: k, n: 0, toks: [] }; x.n++; x.toks.push(t); cr.set(k, x); }
   const serial = [...cr.values()].filter(x => x.n >= 3).sort((a, b) => b.n - a.n);
-  const repeat = list.filter(a => a.launches >= 3).length;
+  const toks = arr => arr.slice(0, 4).map(t => `<a href="#/token/${t.token}" data-pick="${t.token}">${esc(t.symbol)}</a>`).join(', ') + (arr.length > 4 ? '…' : '');
   out.innerHTML = `
-    <div class="kpis">
-      <div class="kpi"><div class="l">Launches scanned</div><div class="v">${recent.length}</div></div>
-      <div class="kpi"><div class="l">First-minute buys</div><div class="v">${totalBuys}</div></div>
-      <div class="kpi"><div class="l">Unique sniper wallets</div><div class="v">${list.length}</div></div>
-      <div class="kpi"><div class="l">Hit 3+ launches</div><div class="v" style="color:var(--bad)">${repeat}</div><div class="s">likely bots</div></div>
-      <div class="kpi"><div class="l">Serial launchers</div><div class="v" style="color:var(--warn)">${serial.length}</div><div class="s">created 3+ tokens</div></div>
+    <div class="stats">
+      <div class="stat"><div class="n">${recent.length}</div><div class="l">launches scanned</div></div>
+      <div class="stat"><div class="n">${list.length}</div><div class="l">wallets bought in minute one</div></div>
+      <div class="stat"><div class="n" style="color:var(--red)">${list.filter(a => a.launches >= 3).length}</div><div class="l">hit 3+ launches (likely bots)</div></div>
+      <div class="stat"><div class="n" style="color:var(--amber)">${serial.length}</div><div class="l">serial launchers</div></div>
     </div>
-    <table><tr><th>Wallet</th><th class="num">Launches sniped</th><th class="num">Fastest buy</th><th class="num">ETH spent</th><th>Tokens</th></tr>
-    ${list.slice(0, 40).map(a => `<tr><td>${link('address', a.w)}${a.launches >= 3 ? '<span class="tag bad">bot?</span>' : ''}</td><td class="num">${a.launches}</td><td class="num">+${a.fastest}s</td><td class="num">${fmt(a.spentEth)}</td><td class="small muted">${esc(a.tokens.slice(0, 6).join(', '))}${a.tokens.length > 6 ? '…' : ''}</td></tr>`).join('')}</table>
-    <p class="small muted">ETH spent counts launches quoted in ETH and FOBO (converted at FOBO's current price). Creator buys are excluded.</p>
-    <h2>Serial launchers <span class="muted small">(wallets that created 3+ of these ${recent.length} launches)</span></h2>
-    <table><tr><th>Creator</th><th class="num">Launches</th><th class="num">Share</th><th>Recent tokens</th></tr>
-    ${serial.map(x => `<tr><td>${link('address', x.w)}</td><td class="num">${x.n}</td><td class="num">${pct(x.n / recent.length)}</td><td class="small muted">${esc(x.syms.slice(0, 6).join(', '))}${x.syms.length > 6 ? '…' : ''}</td></tr>`).join('') || '<tr><td colspan=4 class="muted">None</td></tr>'}</table>`;
+    <h2 style="font-size:22px;margin:28px 0 10px">First-minute buyers</h2>
+    <div class="list">
+      <div class="li h"><span>Wallet</span><span>Launches</span><span class="hide">Fastest</span><span class="hide">Spent</span></div>
+      ${list.slice(0, 40).map(a => `<div class="li"><span>${xlink('address', a.w)}${a.launches >= 3 ? '<span class="badge b">bot?</span>' : ''}<br><small class="mute">${toks(a.toks)}</small></span><span><b>${a.launches}</b></span><span class="hide">+${a.fastest}s</span><span class="hide">${fmt(a.eth)} ETH</span></div>`).join('') || '<p class="mute">No first-minute buyers in these launches.</p>'}
+    </div>
+    <h2 style="font-size:22px;margin:28px 0 10px">Serial launchers</h2>
+    <p class="mute" style="margin-top:0">Wallets that created 3 or more of these ${recent.length} tokens.</p>
+    <div class="list">
+      ${serial.map(x => `<div class="li"><span>${xlink('address', x.w)}<br><small class="mute">${toks(x.toks)}</small></span><span><b>${x.n}</b> tokens</span><span class="hide">${pct(x.n / recent.length)} of launches</span><span class="hide"></span></div>`).join('') || '<p class="mute">None.</p>'}
+    </div>`;
+  btn.disabled = false; btn.textContent = 'Scan again';
 });
 
 // ---------- about ----------
 function renderAbout() {
-  document.getElementById('aboutBox').innerHTML = `
-  <h1 style="margin-top:0;font-size:22px">How FOBO Scanner works</h1>
-  <p>Every fobo.fun token has a price floor that only goes up. That makes one question answerable for the first time: <b>how much can I lose from here?</b> FOBO Scanner answers it for any fobo.fun token, then adds the other things you'd check before buying: who holds the supply, what the creator kept, and who sniped the launch.</p>
-  <p>Nothing comes from a private API. The page reads Robinhood Chain directly from your browser through the public RPC, so every number can be checked on the explorer.</p>
-  <h2>What each number means</h2>
+  $('aboutBox').innerHTML = `
+  <h1>How it works</h1>
+  <p class="intro">fobo.fun gives every token a floor that only goes up. That means you can actually answer "how much could I lose from here?" FOBO Scanner answers it for every fobo.fun token, then checks who holds the supply and who sniped the launch.</p>
+  <h2>Where the numbers come from</h2>
   <ul>
-    <li><b>Price</b> comes from the token's latest swap in its Uniswap v4 pool.</li>
-    <li><b>Floor price</b> is the fobo hook's narrow liquidity wall below the price. It holds the quote asset (ETH, FOBO…) and buys back tokens if the price falls to it. The hook moves it up as trading tax comes in. FOBO Scanner rebuilds it from the pool's <code>ModifyLiquidity</code> events.</li>
-    <li><b>Downside to floor</b> is how far the price could fall before the wall starts buying.</li>
-    <li><b>Floor wall depth</b> is how much quote asset sits in that wall.</li>
-    <li><b>Holders</b> are rebuilt from every <code>Transfer</code> of the token, excluding the pool and hook.</li>
-    <li><b>Snipers</b> are wallets that bought within 60 seconds of the pool being created, when the launch tax is falling from 90%.</li>
+    <li><b>Price:</b> the token's latest trade in its Uniswap v4 pool.</li>
+    <li><b>Floor:</b> fobo's hook keeps a wall of ETH (or FOBO) just below the price, ready to buy tokens back. It moves up as trading tax comes in. We rebuild it from the pool's liquidity events.</li>
+    <li><b>Worst-case drop:</b> how far the price can fall before that wall starts buying.</li>
+    <li><b>Holders:</b> rebuilt from every transfer of the token, leaving out the pool and hook.</li>
+    <li><b>Launch buyers:</b> every buy in the first 60 seconds. Three or more wallets in one block is flagged as a bundle.</li>
   </ul>
-  <h2>Contracts it reads</h2>
-  <table>
-    <tr><td>Uniswap v4 PoolManager</td><td>${link('address', PM, PM)}</td></tr>
-    <tr><td>fobo.fun floor hook</td><td>${link('address', HOOK, HOOK)}</td></tr>
-    <tr><td>$FOBO token</td><td>${link('token', FOBO, FOBO)}</td></tr>
-    <tr><td>Network</td><td>Robinhood Chain, chain ID 4663 · RPC <span class="addr">${RPC}</span></td></tr>
-  </table>
-  <h2>Limits</h2>
-  <ul><li>Snapshot of launches up to block ${DB.snapshotBlock?.toLocaleString?.() || ''}; newer launches are picked up live when the page loads.</li><li>The public RPC is rate-limited, so big tokens can take a few seconds.</li><li>Not financial advice. Always check the contract yourself.</li></ul>`;
+  <h2>Nothing hidden</h2>
+  <p>There's no server and no database. Your browser reads Robinhood Chain directly, so every number links to the block explorer.</p>
+  <div class="addrs">
+    <div><span class="mute">Uniswap v4 PoolManager</span>${xlink('address', PM, `<span class="mono">${PM}</span>`)}</div>
+    <div><span class="mute">fobo.fun floor hook</span>${xlink('address', HOOK, `<span class="mono">${HOOK}</span>`)}</div>
+    <div><span class="mute">$FOBO token</span>${xlink('token', FOBO, `<span class="mono">${FOBO}</span>`)}</div>
+    <div><span class="mute">Network</span><span>Robinhood Chain · chain ID 4663</span></div>
+  </div>
+  <h2>Good to know</h2>
+  <ul><li>Big tokens can take a few seconds because the public chain endpoint is rate-limited.</li><li>This is a research tool, not financial advice.</li></ul>`;
 }
 
-// ---------- tabs & boot ----------
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  for (const id of ['scan', 'snipers', 'about']) document.getElementById('tab-' + id).hidden = id !== b.dataset.tab;
-}));
+// ---------- routing & boot ----------
+function route() {
+  const h = location.hash;
+  const v = h === '#bots' ? 'bots' : h === '#about' ? 'about' : 'check';
+  for (const k of ['check', 'bots', 'about']) $('v-' + k).hidden = k !== v;
+  document.querySelectorAll('.menu a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  if (v === 'check' && DB.tokens.length) {
+    const m = h.match(/#\/token\/(0x[0-9a-fA-F]{40})/);
+    const want = m ? m[1].toLowerCase() : FOBO;
+    if (want !== current) openReport(want);
+  }
+  if (v !== 'check') window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
 (async () => {
-  document.getElementById('report').innerHTML = '<p class="step"><span class="spin"></span>Loading fobo.fun launches…</p>';
+  $('report').innerHTML = '<div class="card"><div class="sk" style="height:52px;width:50%;margin-bottom:18px"></div><div class="sk" style="height:300px"></div></div>';
   await Promise.all([loadDB(), loadEthUsd()]);
-  document.getElementById('live').innerHTML = `<span class="dot"></span>Robinhood Chain · block ${head.toLocaleString()}`;
-  renderList(); renderAbout();
-  // FOBO's own price in ETH, used to convert FOBO-quoted tokens
+  renderHome(); renderAbout();
   try { const sw = await latestSwap(byToken.get(FOBO)); if (sw) foboEth = tokenPrice(sw.tick, ETH); } catch {}
-  const m = location.hash.match(/#\/token\/(0x[0-9a-fA-F]{40})/);
-  openReport(m ? m[1] : FOBO);
+  route();
 })();
+}
 </script>
 </body>
 </html>
