@@ -233,6 +233,20 @@ select{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 .li{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,.7fr));gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:14px}
 .li.h{background:none;border:0;color:var(--mute);padding-block:0}
 @media(max-width:600px){.li{grid-template-columns:minmax(0,1fr) auto}.li .hide{display:none}}
+.li6{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.6fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,.6fr);gap:10px;align-items:center;padding:12px 16px;font-size:14px;cursor:pointer;list-style:none}
+.li6::-webkit-details-marker{display:none}
+.li6.h{cursor:default;color:var(--mute);padding-block:0}
+.li6d{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0}
+.li6d[open]{border-color:var(--mint)}
+.li6d summary::after{display:none}
+.evrows{display:grid;gap:6px;padding:0 16px 14px}
+.evrows div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto;gap:10px;background:var(--bg2);border-radius:10px;padding:8px 12px;font-size:13px}
+@media(max-width:600px){.li6{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.8fr)}.li6 .hide{display:none}.evrows div{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+details.ev{margin-top:6px;border:0;background:none}
+details.ev summary{padding:0;font-size:13px;color:var(--mint);display:inline-flex}
+details.ev summary::after{width:6px;height:6px;margin-left:8px;border-color:var(--mint)}
+details.ev div{display:grid;gap:4px;margin-top:6px}
+details.ev a{font-size:13px}
 .about{max-width:760px}
 .about h2{font-size:22px;margin:30px 0 8px}
 .about li{margin:6px 0}
@@ -242,11 +256,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding
 </style>
 <main id="v-bots" class="page" hidden><div class="wrap">
   <h1>Bot watch</h1>
-  <p class="intro">Some wallets buy every new fobo.fun token in its first minute. Scan recent launches to see who they are, and which creators are pumping out token after token.</p>
+  <p class="intro">Some wallets buy every new fobo.fun token in its first minute. Scan recent launches to see who they are, how often they snipe, whether they dump, which wallets move together, and which creators are pumping out token after token.</p>
   <div class="ctrl">
     <select id="scanN"><option value="150">Last 150 launches</option><option value="400">Last 400 launches</option><option value="1000">Last 1,000 launches</option></select>
     <button class="go" id="runBots">Start scan</button>
-    <span class="mute" style="font-size:14px">150 launches takes about 30 seconds</span>
+    <span class="mute" style="font-size:14px">150 launches takes about a minute</span>
   </div>
   <div id="botOut"></div>
 </div></main>
@@ -263,6 +277,8 @@ const EXPLORER = 'https://robinhoodchain.blockscout.com';
 const PM = '0x8366a39cc670b4001a1121b8f6a443a643e40951';   // Uniswap v4 PoolManager
 const HOOK = '0x0af57f62982d03066ef917acad87f771c06528ec'; // fobo.fun floor hook
 const FOBO = '0x000de658153f47f23e92973c8eb1e89762703676';
+const LAUNCHPAD = '0xd7e538e98a208fd19e46bc549ff4710c33664e18'; // fobo.fun launchpad (creates tokens, routes the creator's first buy)
+const LOCK = '0x51d217ecf7c0e4ebf54258444b9617d012fd7d0a';      // fobo.fun vesting lock (holds creators' locked buys)
 const ETH = '0x0000000000000000000000000000000000000000';
 const T = {
   swap: '0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f',
@@ -328,7 +344,7 @@ const s = (w, bits) => BigInt.asIntN(bits, BigInt('0x' + w));
 const topicAddr = t => '0x' + t.slice(26).toLowerCase();
 const pad = a => '0x' + a.toLowerCase().replace('0x', '').padStart(64, '0');
 function decSwap(l) { const d = l.data; return { a0: s(word(d, 0), 128), a1: s(word(d, 1), 128), tick: Number(s(word(d, 4), 24)), block: parseInt(l.blockNumber, 16), tx: l.transactionHash, ts: l.blockTimestamp && parseInt(l.blockTimestamp, 16) > 0 ? parseInt(l.blockTimestamp, 16) : null }; }
-function decML(l) { const d = l.data; return { sender: topicAddr(l.topics[2]), tl: Number(s(word(d, 0), 24)), tu: Number(s(word(d, 1), 24)), dl: s(word(d, 2), 256), block: parseInt(l.blockNumber, 16) }; }
+function decML(l) { const d = l.data; return { sender: topicAddr(l.topics[2]), tl: Number(s(word(d, 0), 24)), tu: Number(s(word(d, 1), 24)), dl: s(word(d, 2), 256), block: parseInt(l.blockNumber, 16), tx: l.transactionHash }; }
 // ---------- formatting ----------
 const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
 const link = (kind, v, label) => `<a href="${EXPLORER}/${kind}/${v}" target="_blank" rel="noopener" class="addr">${label || short(v)}</a>`;
@@ -388,7 +404,15 @@ function quoteUsd(q) { const e = quoteInEth(q); if (e != null && ethUsd) return 
 
 // ---------- core analysis ----------
 // token is currency1, quote is currency0. tick price = token per quote (raw). Token price in quote:
-const tokenPrice = (tick, q) => 1 / (Math.pow(1.0001, tick) * Math.pow(10, qdec(q) - 18));
+const tokenPrice = (tick, q, tdec = 18) => 1 / (Math.pow(1.0001, tick) * Math.pow(10, qdec(q) - tdec));
+// read decimals from the token contract instead of assuming 18
+async function tokenDecimals(t) {
+  if (t.dec != null) return t.dec;
+  try { const r = await rpc('eth_call', [{ to: t.token, data: '0x313ce567' }, 'latest']); const d = parseInt(r, 16); t.dec = Number.isFinite(d) && d <= 36 ? d : 18; }
+  catch { t.dec = 18; t.decUnknown = true; }
+  return t.dec;
+}
+const units = (v, dec) => Number(v) / Math.pow(10, dec);
 
 async function latestSwap(t) {
   const start = t.block;
@@ -406,7 +430,7 @@ async function floorState(t, curTick) {
   for (const l of logs.map(decML)) {
     const k = l.sender + ':' + l.tl + ':' + l.tu;
     const p = pos.get(k) || { ...l, L: 0n, last: 0 };
-    p.L += l.dl; p.last = l.block; pos.set(k, p);
+    p.L += l.dl; p.last = l.block; if (l.dl > 0n) p.tx = l.tx; pos.set(k, p);
   }
   const open = [...pos.values()].filter(p => p.L > 0n && p.sender === HOOK);
   // the floor is the hook's narrow ETH wall sitting below the price (above the current tick, since tick = token per quote)
@@ -418,19 +442,36 @@ async function floorState(t, curTick) {
   const depthRaw = Number(f.L) * (1 / sa - 1 / sb); // quote units held in the wall
   // how many times the floor has stepped up
   const steps = logs.map(decML).filter(x => x.dl > 0n && x.tu - x.tl <= 200 && x.sender === HOOK).length;
-  return { floor: f, floorTick: f.tl, depth: depthRaw / Math.pow(10, qdec(t.quote)), steps, lastMove: f.last, open };
+  return { floor: f, floorTick: f.tl, depth: depthRaw / Math.pow(10, qdec(t.quote)), steps, lastMove: f.last, floorTx: f.tx, open };
 }
 async function holders(t) {
   const logs = await getLogs({ address: t.token, topics: [T.transfer] }, t.block, head);
-  const bal = new Map();
+  const bal = new Map(), flows = new Map();
+  const fl = a => { let f = flows.get(a); if (!f) { f = { bought: 0n, sold: 0n, moved: 0n, sells: [] }; flows.set(a, f); } return f; };
   for (const l of logs) {
     const from = topicAddr(l.topics[1]), to = topicAddr(l.topics[2]), v = u(word(l.data, 0));
     bal.set(from, (bal.get(from) || 0n) - v); bal.set(to, (bal.get(to) || 0n) + v);
+    // everything a wallet received counts as acquired (direct from the pool or via a router);
+    // what leaves it is split into sold back to the pool vs moved to another wallet
+    if (!IGNORE.has(to)) fl(to).bought += v;
+    if (!IGNORE.has(from)) { const f = fl(from); if (to === PM) { f.sold += v; f.sells.push({ block: parseInt(l.blockNumber, 16), tx: l.transactionHash, v }); } else f.moved += v; }
   }
+  const dec = await tokenDecimals(t);
   const sup = BigInt(await rpc('eth_call', [{ to: t.token, data: '0x18160ddd' }, 'latest']));
-  const list = [...bal.entries()].filter(([a, v]) => v > 0n && !IGNORE.has(a)).map(([a, v]) => ({ a, v: Number(v) / 1e18 })).filter(x => x.v > 1e-6).sort((x, y) => y.v - x.v);
-  const inPool = Number(bal.get(PM) || 0n) / 1e18;
-  return { list, supply: Number(sup) / 1e18, inPool, transfers: logs.length };
+  const list = [...bal.entries()].filter(([a, v]) => v > 0n && !IGNORE.has(a)).map(([a, v]) => ({ a, v: units(v, dec) })).filter(x => x.v > 1e-6).sort((x, y) => y.v - x.v);
+  const inPool = units(bal.get(PM) || 0n, dec);
+  return { list, supply: units(sup, dec), inPool, transfers: logs.length, flows, dec };
+}
+// share of what a wallet bought from the pool that it has since sold back to the pool
+function soldShare(h, wallet) {
+  const f = h.flows.get(wallet);
+  if (!f || f.bought === 0n) return null;
+  return Math.min(1, Number(f.sold * 10000n / f.bought) / 10000);
+}
+function movedShare(h, wallet) {
+  const f = h.flows.get(wallet);
+  if (!f || f.bought === 0n) return null;
+  return Math.min(1, Number(f.moved * 10000n / f.bought) / 10000);
 }
 async function blockTime(n) { const b = await rpc('eth_getBlockByNumber', [hex(n), false]); return parseInt(b.timestamp, 16); }
 async function launchBuys(t) {
@@ -450,9 +491,28 @@ async function launchBuys(t) {
   }
   const buys = swaps.filter(x => tsOf.has(x.block) && tsOf.get(x.block) != null && tsOf.get(x.block) - t.time <= LAUNCH_WINDOW).map(x => ({ ...x, ts: tsOf.get(x.block) }));
   if (!buys.length) return [];
-  const txs = await rpcBatch([...new Set(buys.map(b => b.tx))].map(h => ({ method: 'eth_getTransactionByHash', params: [h] })));
-  const fromOf = new Map(txs.filter(Boolean).map(x => [x.hash, x.from.toLowerCase()]));
-  return buys.map(b => ({ wallet: fromOf.get(b.tx), block: b.block, sec: b.ts - t.time, spent: Number(-b.a0) / Math.pow(10, qdec(t.quote)), got: Number(b.a1) / 1e18, tx: b.tx }));
+  // who really received the tokens: trace the token's Transfer logs inside each transaction,
+  // so buys routed through routers, aggregators or relayers are credited to the end wallet
+  const dec = await tokenDecimals(t);
+  const hashes = [...new Set(buys.map(b => b.tx))];
+  const rcpts = await rpcBatch(hashes.map(h => ({ method: 'eth_getTransactionReceipt', params: [h] })));
+  const who = new Map();
+  hashes.forEach((h, i) => {
+    const r = rcpts[i]; if (!r) return;
+    const net = new Map();
+    for (const lg of r.logs || []) {
+      if (lg.address.toLowerCase() !== t.token || lg.topics[0] !== T.transfer) continue;
+      const from = topicAddr(lg.topics[1]), to = topicAddr(lg.topics[2]), v = u(word(lg.data, 0));
+      net.set(from, (net.get(from) || 0n) - v); net.set(to, (net.get(to) || 0n) + v);
+    }
+    let best = null, bv = 0n;
+    for (const [a, v] of net) if (!IGNORE.has(a) && v > bv) { best = a; bv = v; }
+    const sender = (r.from || '').toLowerCase();
+    // tokens sent to fobo.fun's vesting lock belong to whoever sent the transaction (the creator's locked buy)
+    if (best === LOCK) { who.set(h, { wallet: sender, sender, routed: false, locked: true }); return; }
+    who.set(h, { wallet: best || sender, sender, routed: !!best && best !== sender });
+  });
+  return buys.map(b => { const w = who.get(b.tx) || {}; return { wallet: w.wallet, sender: w.sender, routed: w.routed, locked: w.locked, block: b.block, sec: b.ts - t.time, spent: Number(-b.a0) / Math.pow(10, qdec(t.quote)), got: units(b.a1, dec), tx: b.tx }; });
 }
 
 
@@ -467,31 +527,40 @@ const daysAgo = t => { if (!t) return ''; const d = (Date.now() / 1000 - t) / 86
 
 // ---------- verdict ----------
 function checks(r, t) {
-  const out = [];
-  if (r.untraded) return [['warn', 'No trading yet', 'Over 99% of the supply is still in the pool, so there is nothing to judge yet.']];
-  if (r.downside == null) out.push(['warn', 'No floor found yet', 'The floor pot fills up once the token starts trading.']);
-  else if (r.downside <= 0.3) out.push(['good', `Floor is close: worst case −${pct(r.downside)}`, 'Even if everyone sold, the floor catches the price near here.']);
-  else if (r.downside <= 0.9) out.push(['warn', `Floor is ${pct(r.downside)} below the price`, 'Normal for a young token, but the price could still drop a lot before the floor pot starts buying.']);
-  else out.push(['bad', `Floor is far: up to −${pct(r.downside)}`, 'The price could fall a long way before the floor pot starts buying.']);
+  // each check: [level, title, explanation, evidence links [{label, href}]]
+  const E = r.ev || {}, out = [];
+  if (r.untraded) return [['warn', 'No trading yet', 'Over 99% of the supply is still in the pool, so there is nothing to judge yet.', E.launch || []]];
+  if (r.downside == null) out.push(['warn', 'No floor found yet', 'The floor pot fills up once the token starts trading.', E.floor || []]);
+  else if (r.downside <= 0.3) out.push(['good', `Floor is close: worst case −${pct(r.downside)}`, 'Even if everyone sold, the floor catches the price near here.', E.floor]);
+  else if (r.downside <= 0.9) out.push(['warn', `Floor is ${pct(r.downside)} below the price`, 'Normal for a young token, but the price could still drop a lot before the floor pot starts buying.', E.floor]);
+  else out.push(['bad', `Floor is far: up to −${pct(r.downside)}`, 'The price could fall a long way before the floor pot starts buying.', E.floor]);
   if (r.top10 != null) {
-    if (r.top10 > 0.5) out.push(['bad', `Top 10 wallets hold ${pct(r.top10)}`, 'A few wallets could move the price a lot.']);
-    else if (r.top10 > 0.25) out.push(['warn', `Top 10 wallets hold ${pct(r.top10)}`, 'Ownership is somewhat concentrated.']);
-    else out.push(['good', `Spread out: top 10 hold ${pct(r.top10)}`, 'No small group controls the supply.']);
+    if (r.top10 > 0.5) out.push(['bad', `Top 10 wallets hold ${pct(r.top10)}`, 'A few wallets could move the price a lot.', E.holders]);
+    else if (r.top10 > 0.25) out.push(['warn', `Top 10 wallets hold ${pct(r.top10)}`, 'Ownership is somewhat concentrated.', E.holders]);
+    else out.push(['good', `Spread out: top 10 hold ${pct(r.top10)}`, 'No small group controls the supply.', E.holders]);
   }
   if (r.creatorShare != null) {
-    if (r.creatorShare > 0.1) out.push(['bad', `Creator still holds ${pct(r.creatorShare)}`, 'The creator could sell a big bag.']);
-    else if (r.creatorShare > 0.03) out.push(['warn', `Creator holds ${pct(r.creatorShare)}`, 'Worth keeping an eye on.']);
-    else out.push(['good', `Creator holds ${pct(r.creatorShare)}`, 'No big creator bag left to dump.']);
+    if (r.creatorShare > 0.1) out.push(['bad', `Creator still holds ${pct(r.creatorShare)}`, 'The creator could sell a big bag.', E.creator]);
+    else if (r.creatorShare > 0.03) out.push(['warn', `Creator holds ${pct(r.creatorShare)}`, 'Worth keeping an eye on.', E.creator]);
+    else out.push(['good', `Creator holds ${pct(r.creatorShare)}`, r.lockedShare > 0.001 ? `Plus ${pct(r.lockedShare)} locked in fobo.fun's vesting lock, which can't be sold until it unlocks.` : 'No big creator bag left to dump.', E.creator]);
   }
-  if (r.bundled) out.push([r.bundledShare > 0.05 ? 'bad' : 'warn', `${r.bundled} wallets bought in bundles at launch`, 'Several wallets buying in the same block usually means one bot operator.']);
+  if (r.bundled) out.push([r.bundledShare > 0.05 ? 'bad' : 'warn', `Suspected bundle: ${r.bundled} wallets bought in the same block`, 'Wallets buying together in one block at launch can be one operator, but that isn\'t proven: they may just be fast bots.', E.bundles]);
   if (r.sniperShare != null && !r.untraded) {
-    if (r.sniperShare > 0.2) out.push(['bad', `Snipers took ${pct(r.sniperShare)} in minute one`, 'Early bots hold a large share they may sell into you.']);
-    else if (r.sniperShare > 0.05) out.push(['warn', `Snipers took ${pct(r.sniperShare)} in minute one`, 'Some early bot buying.']);
-    else out.push(['good', 'Clean launch', `First-minute buyers took only ${pct(r.sniperShare)} of supply.`]);
+    if (r.sniperShare > 0.2) out.push(['bad', `Snipers took ${pct(r.sniperShare)} in minute one`, 'Early bots hold a large share they may sell into you.', E.snipers]);
+    else if (r.sniperShare > 0.05) out.push(['warn', `Snipers took ${pct(r.sniperShare)} in minute one`, 'Some early bot buying.', E.snipers]);
+    else out.push(['good', 'Clean launch', `First-minute buyers took only ${pct(r.sniperShare)} of supply.`, E.snipers]);
+  }
+  if (r.sniperSold != null) {
+    if (r.sniperSold >= 0.5) out.push(['warn', `Snipers have sold ${pct(r.sniperSold)} of what they bought`, 'Early buyers took profit. That selling pressure is behind you, but it shows how they trade.', E.sells]);
+    else if (r.sniperSold > 0) out.push(['warn', `Snipers still hold most of their bags (sold ${pct(r.sniperSold)})`, 'Early buyers could still sell into the market.', E.sells]);
+    else out.push(['warn', 'Snipers haven\'t sold yet', 'Everything first-minute buyers bought is still in their wallets.', E.sells]);
   }
   return out;
 }
-function scoreOf(cs) {
+function scoreOf(cs, r) {
+  // missing or incomplete data is never treated as healthy
+  const missing = !r || r.untraded || r.price == null || r.downside == null || r.top10 == null || r.sniperShare == null;
+  if (missing) return ['Not enough data', 'var(--mute)', 'rgba(147,170,163,.15)'];
   const bad = cs.filter(c => c[0] === 'bad').length, warn = cs.filter(c => c[0] === 'warn').length;
   if (bad >= 2) return ['High risk', 'var(--red)', 'rgba(255,122,112,.15)'];
   if (bad === 1 || warn >= 2) return ['Be careful', 'var(--amber)', 'rgba(255,181,71,.15)'];
@@ -534,12 +603,18 @@ async function openReport(addr, scroll) {
   const q = t.quote, qu = quoteUsd(q);
   try {
     const r = {};
+    await tokenDecimals(t);
     const sw = await latestSwap(t); if (current !== t.token) return;
-    r.price = sw ? tokenPrice(sw.tick, q) : null;
+    r.price = sw ? tokenPrice(sw.tick, q, t.dec) : null;
     const fs = await floorState(t, sw ? sw.tick : null); if (current !== t.token) return;
-    r.floorPrice = fs.floor ? tokenPrice(fs.floorTick, q) : null;
+    r.floorPrice = fs.floor ? tokenPrice(fs.floorTick, q, t.dec) : null;
     r.downside = r.price && r.floorPrice ? Math.max(0, 1 - r.floorPrice / r.price) : null;
     r.depth = fs.depth; r.steps = fs.steps;
+    const X = (kind, v) => `${EXPLORER}/${kind}/${v}`;
+    r.ev = {
+      launch: [{ label: 'Launch transaction', href: X('tx', t.tx) }],
+      floor: [...(fs.floorTx ? [{ label: `Latest floor move (block ${fs.lastMove})`, href: X('tx', fs.floorTx) }] : []), { label: 'fobo.fun floor hook contract', href: X('address', HOOK) }, ...(sw ? [{ label: 'Latest trade (sets the price)', href: X('tx', sw.tx) }] : [])],
+    };
     renderGauge(t, r, qu);
     step(1);
     const h = await holders(t); if (current !== t.token) return;
@@ -547,6 +622,9 @@ async function openReport(addr, scroll) {
     r.top10 = h.list.slice(0, 10).reduce((a, x) => a + x.v, 0) / h.supply;
     const cb = h.list.find(x => x.a === (t.creator || '').toLowerCase());
     r.creatorShare = (cb ? cb.v : 0) / h.supply;
+    const lk = h.list.find(x => x.a === LOCK); r.lockedShare = lk ? lk.v / h.supply : 0;
+    r.ev.holders = [...h.list.slice(0, 3).map((x, i) => ({ label: `Holder #${i + 1}: ${short(x.a)} holds ${pct(x.v / h.supply)}`, href: X('address', x.a) })), { label: 'Full holder list on the explorer', href: X('token', t.token) + '?tab=holders' }];
+    r.ev.creator = [...(t.creator ? [{ label: `Creator wallet ${short(t.creator)}`, href: X('address', t.creator) }] : []), { label: 'Launch transaction', href: X('tx', t.tx) }, ...(r.lockedShare > 0.001 ? [{ label: `fobo.fun vesting lock holds ${pct(r.lockedShare)}`, href: X('address', LOCK) }] : [])];
     step(2);
     const buys = await launchBuys(t); if (current !== t.token) return;
     const creator = (t.creator || '').toLowerCase();
@@ -555,11 +633,22 @@ async function openReport(addr, scroll) {
     const pb = new Map(); for (const b of sn) { const x = pb.get(b.block) || new Set(); x.add(b.wallet); pb.set(b.block, x); }
     const bundled = new Set(); for (const x of pb.values()) if (x.size >= 3) x.forEach(w => bundled.add(w));
     r.bundled = bundled.size; r.bundledShare = sn.filter(b => bundled.has(b.wallet)).reduce((a, b) => a + b.got, 0) / h.supply;
+    r.ev.bundles = [...pb.entries()].filter(([, w]) => w.size >= 3).flatMap(([blk, w]) => [{ label: `Block ${blk}: ${w.size} wallets bought in the same block (suspected bundle)`, href: X('block', blk) }, ...sn.filter(b => b.block === blk).slice(0, 4).map(b => ({ label: `${short(b.wallet)} bought ${pct(b.got / h.supply)} of supply`, href: X('tx', b.tx) }))]);
+    r.ev.snipers = sn.slice(0, 6).map(b => ({ label: `+${b.sec}s: ${short(b.wallet)} bought ${pct(b.got / h.supply)} of supply`, href: X('tx', b.tx) }));
+    // what first-minute buyers did afterwards
+    const sw2 = [...new Set(sn.map(b => b.wallet))];
+    let bought = 0n, sold = 0n; const sells = [];
+    for (const w of sw2) { const f = h.flows.get(w); if (!f) continue; bought += f.bought; sold += f.sold; for (const s of f.sells.slice(0, 2)) sells.push({ w, ...s }); }
+    if (sw2.length && bought > 0n) {
+      r.sniperSold = Math.min(1, Number(sold * 10000n / bought) / 10000);
+      sells.sort((a, b) => a.block - b.block);
+      r.ev.sells = sells.slice(0, 6).map(s => ({ label: `${short(s.w)} sold ${pct(Number(s.v) / 1e18 / h.supply)} of supply (block ${s.block})`, href: X('tx', s.tx) }));
+    }
     step(3); $('steps').remove();
     renderVerdict(t, r);
     renderMore(t, r, h, buys, bundled);
   } catch (e) {
-    $('verdictBox').innerHTML = `<p class="err">The chain is busy right now (${esc(e.message)}).</p><button class="go" id="retry">Try again</button>`;
+    $('verdictBox').innerHTML = `<div class="score" style="color:var(--mute);background:rgba(147,170,163,.15)">Not enough data</div><p class="err">Some of this token's data couldn't be read: the chain is busy right now (${esc(e.message)}).</p><button class="go" id="retry">Try again</button>`;
     $('retry').onclick = () => openReport(t.token);
   }
 }
@@ -594,10 +683,10 @@ function renderGauge(t, r, qu) {
     </div>`;
 }
 function renderVerdict(t, r) {
-  const cs = checks(r, t), [label, col, bg] = scoreOf(cs);
+  const cs = checks(r, t), [label, col, bg] = scoreOf(cs, r);
   $('verdictBox').innerHTML = `
     <div class="score" style="color:${col};background:${bg}">${label}</div>
-    <div class="checks">${cs.map(([k, a, b]) => `<div class="ck"><div class="ic ${k}">${k === 'good' ? '✓' : k === 'warn' ? '!' : '✕'}</div><div><b>${esc(a)}</b><span>${esc(b)}</span></div></div>`).join('')}</div>`;
+    <div class="checks">${cs.map(([k, a, b, ev]) => `<div class="ck"><div class="ic ${k}">${k === 'good' ? '✓' : k === 'warn' ? '!' : '✕'}</div><div><b>${esc(a)}</b><span>${esc(b)}</span>${ev && ev.length ? `<details class="ev"><summary>Show evidence (${ev.length})</summary><div>${ev.map(e => `<a href="${e.href}" target="_blank" rel="noopener">${esc(e.label)} ↗</a>`).join('')}</div></details>` : ''}</div></div>`).join('')}</div>`;
 }
 function renderMore(t, r, h, buys, bundled) {
   const qs = qsym(t.quote), creator = (t.creator || '').toLowerCase();
@@ -605,10 +694,10 @@ function renderMore(t, r, h, buys, bundled) {
   const top = h.list.slice(0, 10), max = top[0] ? top[0].v / h.supply : 1;
   const bars = top.map((x, i) => {
     const sh = x.v / h.supply;
-    const tags = (x.a === creator ? '<span class="badge c">creator</span>' : '') + (sniperSet.has(x.a) && x.a !== creator ? '<span class="badge b">sniper</span>' : '');
+    const tags = (x.a === LOCK ? '<span class="badge s">fobo.fun vesting lock (creator\'s locked tokens)</span>' : '') + (x.a === creator ? '<span class="badge c">creator</span>' : '') + (sniperSet.has(x.a) && x.a !== creator && x.a !== LOCK ? '<span class="badge b">sniper</span>' : '');
     return `<div class="bar"><span class="mute">${i + 1}</span><div class="t"><i style="width:${(sh / max) * 100}%"></i><span>${xlink('address', x.a)}${tags}</span></div><span class="v">${pct(sh)}</span></div>`;
   }).join('');
-  const tl = buys.slice(0, 30).map(b => `<div class="tlr"><span class="w">+${b.sec}s</span><span>${b.wallet ? xlink('address', b.wallet) : '?'}${b.wallet === creator ? '<span class="badge c">creator</span>' : ''}${bundled.has(b.wallet) ? '<span class="badge b">bundle</span>' : ''}</span><span>${fmt(b.spent)} ${esc(qs)} · ${pct(b.got / h.supply)} ${xlink('tx', b.tx, '↗')}</span></div>`).join('');
+  const tl = buys.slice(0, 30).map(b => `<div class="tlr"><span class="w">+${b.sec}s</span><span>${b.wallet ? xlink('address', b.wallet) : '?'}${b.routed ? `<span class="badge s" title="Sent by ${b.sender}">via router</span>` : ''}${b.locked ? '<span class="badge s">locked</span>' : ''}${b.wallet === creator ? '<span class="badge c">creator</span>' : ''}${bundled.has(b.wallet) ? '<span class="badge b">suspected bundle</span>' : ''}${(() => { const sh = b.wallet && b.wallet !== creator ? soldShare(h, b.wallet) : null; const mv = b.wallet ? movedShare(h, b.wallet) : null; return sh == null ? '' : (sh >= 0.95 ? '<span class="badge b">sold all</span>' : sh > 0.02 ? `<span class="badge c">sold ${pct(sh)}</span>` : mv > 0.5 ? '' : '<span class="badge s">holding</span>') + (mv > 0.05 ? `<span class="badge c">moved ${pct(mv)} to another wallet</span>` : ''); })()}</span><span>${fmt(b.spent)} ${esc(qs)} · ${pct(b.got / h.supply)} ${xlink('tx', b.tx, '↗')}</span></div>`).join('');
   $('more').innerHTML = `
     <details>
       <summary><h3>Who holds it</h3><span class="pill">${h.list.length.toLocaleString()} holders · top 10 own ${pct(r.top10)}</span></summary>
@@ -616,9 +705,9 @@ function renderMore(t, r, h, buys, bundled) {
       <p class="mute" style="font-size:13px;margin:12px 0 0">The pool and the floor hook are left out. ${fmt(h.inPool)} ${esc(t.symbol)} is still in the pool. Creator: ${t.creator ? xlink('address', t.creator) : 'unknown'}.</p></div>
     </details>
     <details>
-      <summary><h3>Who bought in the first minute</h3><span class="pill">${buys.length} buys${bundled.size ? ` · ${bundled.size} bundled` : ''}</span></summary>
+      <summary><h3>Who bought in the first minute</h3><span class="pill">${buys.length} buys${bundled.size ? ` · ${bundled.size} in suspected bundles` : ''}</span></summary>
       <div class="dbody">${tl ? `<div class="tl">${tl}</div>` : '<p class="mute">Nobody bought in the first 60 seconds.</p>'}
-      <p class="mute" style="font-size:13px;margin:12px 0 0">Launch tax starts at 90% and falls over the first 60 seconds. A "bundle" is three or more wallets buying in the same block.</p></div>
+      <p class="mute" style="font-size:13px;margin:12px 0 0">Launch tax starts at 90% and falls over the first 60 seconds. A "suspected bundle" is three or more wallets buying in the same block. That can mean one operator, but it doesn't prove it. Buyers are credited to the wallet that actually received the tokens, even when a router or relayer sent the transaction.</p></div>
     </details>
     <details>
       <summary><h3>Check it yourself</h3><span class="pill">contract and pool</span></summary>
@@ -720,49 +809,102 @@ function renderHome() {
   if (statsMeta) $('upd').innerHTML = `<span class="live"></span>Updated ${ago(statsMeta.updated)}`;
 }
 
-// ---------- bot watch ----------
+// ---------- bot watch: cross-launch sniper intelligence ----------
 $('runBots').addEventListener('click', async () => {
   const btn = $('runBots'), out = $('botOut');
   const n = +$('scanN').value || SCAN_N;
   const recent = DB.tokens.filter(t => t.block < head - 1500).slice(0, n);
   btn.disabled = true;
-  const agg = new Map(); let done = 0, total = 0;
-  const prog = () => { out.innerHTML = `<div class="stats"><div class="stat"><div class="n">${done}/${recent.length}</div><div class="l">launches scanned</div><div class="sk" style="height:6px;margin-top:10px;width:${(done / recent.length) * 100}%;min-width:4%"></div></div></div>`; };
-  prog();
+  const prog = (label, done, total) => { out.innerHTML = `<div class="stats"><div class="stat"><div class="n">${done}/${total}</div><div class="l">${label}</div><div class="sk" style="height:6px;margin-top:10px;width:${(done / total) * 100}%;min-width:4%"></div></div></div>`; };
+  // 1. first-minute buys for every launch, credited to the wallet that received the tokens
+  const launches = []; let done = 0;
+  prog('launches scanned', 0, recent.length);
   for (const t of recent) {
     try {
-      const buys = await launchBuys(t); total += buys.length; const seen = new Set();
-      for (const b of buys) {
-        if (!b.wallet || b.wallet === (t.creator || '').toLowerCase()) continue;
-        const a = agg.get(b.wallet) || { w: b.wallet, launches: 0, fastest: 999, eth: 0, toks: [] };
-        if (!seen.has(b.wallet)) { a.launches++; a.toks.push(t); seen.add(b.wallet); }
-        const e = quoteInEth(t.quote); if (e != null) a.eth += b.spent * e;
-        a.fastest = Math.min(a.fastest, b.sec); agg.set(b.wallet, a);
-      }
+      const creator = (t.creator || '').toLowerCase();
+      const buys = (await launchBuys(t)).filter(b => b.wallet && b.wallet !== creator);
+      if (buys.length) launches.push({ t, buys });
     } catch (e) { console.warn(e); }
-    done++; prog();
+    prog('launches scanned', ++done, recent.length);
   }
-  const list = [...agg.values()].sort((a, b) => b.launches - a.launches || a.fastest - b.fastest);
+  // 2. what each sniper did afterwards: supply share bought and share sold back to the pool
+  done = 0;
+  for (const L of launches) {
+    prog('checking what snipers sold', done, launches.length);
+    try { L.h = await holders(L.t); } catch (e) { console.warn(e); }
+    done++;
+  }
+  // 3. aggregate per wallet
+  const W = new Map();
+  const wal = a => { let x = W.get(a); if (!x) { x = { w: a, entries: [], eth: 0, ethKnown: true }; W.set(a, x); } return x; };
+  const pair = new Map(); const pk = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+  const bump = (a, b, k) => { const p = pair.get(pk(a, b)) || { launches: 0, blocks: 0 }; p[k]++; pair.set(pk(a, b), p); };
+  for (const L of launches) {
+    const byW = new Map();
+    for (const b of L.buys) { const x = byW.get(b.wallet) || { sec: b.sec, got: 0, spent: 0, txs: [], routed: false }; x.sec = Math.min(x.sec, b.sec); x.got += b.got; x.spent += b.spent; x.txs.push(b.tx); x.routed = x.routed || b.routed; byW.set(b.wallet, x); }
+    for (const [w, x] of byW) {
+      const e = quoteInEth(L.t.quote);
+      const a = wal(w);
+      if (e != null) a.eth += x.spent * e; else a.ethKnown = false;
+      a.entries.push({ t: L.t, sec: x.sec, share: L.h ? x.got / L.h.supply : null, sold: L.h ? soldShare(L.h, w) : null, moved: L.h ? movedShare(L.h, w) : null, tx: x.txs[0], routed: x.routed });
+    }
+    const ws = [...byW.keys()];
+    for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) bump(ws[i], ws[j], 'launches');
+    const blocks = new Map(); for (const b of L.buys) { const s = blocks.get(b.block) || new Set(); s.add(b.wallet); blocks.set(b.block, s); }
+    for (const s of blocks.values()) { const a = [...s]; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) bump(a[i], a[j], 'blocks'); }
+  }
+  const list = [...W.values()].map(a => {
+    const sold = a.entries.filter(e => e.sold != null);
+    const shares = a.entries.filter(e => e.share != null);
+    return { ...a, launches: a.entries.length, hit: a.entries.length / recent.length, avgSec: a.entries.reduce((s, e) => s + e.sec, 0) / a.entries.length,
+      supply: shares.reduce((s, e) => s + e.share, 0), sold: sold.length ? sold.reduce((s, e) => s + e.sold, 0) / sold.length : null,
+      dumped: sold.filter(e => e.sold >= 0.95).length };
+  }).sort((a, b) => b.launches - a.launches || a.avgSec - b.avgSec);
+  // 4. suspected linked wallets: seen together in 2+ launches, or in the same block at least once
+  const parent = new Map(); const find = a => { while (parent.get(a) !== a) { parent.set(a, parent.get(parent.get(a))); a = parent.get(a); } return a; };
+  for (const a of W.keys()) parent.set(a, a);
+  const linkOf = new Map();
+  for (const [k, p] of pair) if (p.launches >= 2 || p.blocks >= 1) { const [a, b] = k.split('|'); parent.set(find(a), find(b)); linkOf.set(a, (linkOf.get(a) || 0) + 1); linkOf.set(b, (linkOf.get(b) || 0) + 1); }
+  const groups = new Map(); for (const a of W.keys()) { const r = find(a); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(a); }
+  const clusters = [...groups.values()].filter(g => g.length >= 2).map(g => {
+    const set = new Set(g);
+    const together = launches.filter(L => L.buys.filter(b => set.has(b.wallet)).map(b => b.wallet).filter((v, i, a) => a.indexOf(v) === i).length >= 2);
+    let sameBlock = 0; for (const L of launches) { const m = new Map(); for (const b of L.buys) if (set.has(b.wallet)) { const s = m.get(b.block) || new Set(); s.add(b.wallet); m.set(b.block, s); } for (const s of m.values()) if (s.size >= 2) sameBlock++; }
+    const members = list.filter(x => set.has(x.w));
+    return { g, together, sameBlock, eth: members.reduce((s, x) => s + x.eth, 0), sold: members.filter(x => x.sold != null).reduce((s, x, _, a) => s + x.sold / a.length, 0) };
+  }).sort((a, b) => b.g.length - a.g.length || b.together.length - a.together.length);
   const cr = new Map(); for (const t of recent) if (t.creator) { const k = t.creator.toLowerCase(); const x = cr.get(k) || { w: k, n: 0, toks: [] }; x.n++; x.toks.push(t); cr.set(k, x); }
   const serial = [...cr.values()].filter(x => x.n >= 3).sort((a, b) => b.n - a.n);
-  const toks = arr => arr.slice(0, 4).map(t => `<a href="#/token/${t.token}" data-pick="${t.token}">${esc(t.symbol)}</a>`).join(', ') + (arr.length > 4 ? '…' : '');
+  const tokLinks = arr => arr.slice(0, 4).map(t => `<a href="#/token/${t.token}" data-pick="${t.token}">${esc(t.symbol)}</a>`).join(', ') + (arr.length > 4 ? '…' : '');
+  const soldTxt = x => x == null ? '<span class="mute">—</span>' : x >= 0.95 ? '<span class="dn">sold all</span>' : x > 0.02 ? `sold ${pct(x)}` : '<span class="mute">holding</span>';
+  const X = (kind, v) => `${EXPLORER}/${kind}/${v}`;
   out.innerHTML = `
     <div class="stats">
       <div class="stat"><div class="n">${recent.length}</div><div class="l">launches scanned</div></div>
       <div class="stat"><div class="n">${list.length}</div><div class="l">wallets bought in minute one</div></div>
-      <div class="stat"><div class="n" style="color:var(--red)">${list.filter(a => a.launches >= 3).length}</div><div class="l">hit 3+ launches (likely bots)</div></div>
+      <div class="stat"><div class="n" style="color:var(--red)">${list.filter(a => a.launches >= 3).length}</div><div class="l">sniped 3+ launches</div></div>
+      <div class="stat"><div class="n" style="color:var(--amber)">${clusters.length}</div><div class="l">suspected linked groups</div></div>
       <div class="stat"><div class="n" style="color:var(--amber)">${serial.length}</div><div class="l">serial launchers</div></div>
     </div>
-    <h2 style="font-size:22px;margin:28px 0 10px">First-minute buyers</h2>
+    <h2 style="font-size:22px;margin:28px 0 6px">Sniper wallets</h2>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">Every wallet that bought in the first 60 seconds of these launches, credited to the wallet that actually received the tokens. Tap a wallet to see each buy and sell on-chain.</p>
     <div class="list">
-      <div class="li h"><span>Wallet</span><span>Launches</span><span class="hide">Fastest</span><span class="hide">Spent</span></div>
-      ${list.slice(0, 40).map(a => `<div class="li"><span>${xlink('address', a.w)}${a.launches >= 3 ? '<span class="badge b">bot?</span>' : ''}<br><small class="mute">${toks(a.toks)}</small></span><span><b>${a.launches}</b></span><span class="hide">+${a.fastest}s</span><span class="hide">${fmt(a.eth)} ETH</span></div>`).join('') || '<p class="mute">No first-minute buyers in these launches.</p>'}
+      <div class="li6 h"><span>Wallet</span><span>Launches</span><span class="hide">Avg entry</span><span class="hide">Bought</span><span>Sold since</span><span class="hide">Linked to</span></div>
+      ${list.slice(0, 50).map(a => `<details class="li6d"><summary class="li6"><span>${xlink('address', a.w)}${a.launches >= 3 ? '<span class="badge b">repeat sniper</span>' : ''}<br><small class="mute">${tokLinks(a.entries.map(e => e.t))}</small></span><span><b>${a.launches}</b> <small class="mute">(${pct(a.hit)})</small></span><span class="hide">+${Math.round(a.avgSec)}s</span><span class="hide">${a.ethKnown ? fmt(a.eth) + ' ETH' : fmt(a.eth) + '+ ETH'}<br><small class="mute">${pct(a.supply)} of supply total</small></span><span>${soldTxt(a.sold)}${a.dumped ? `<br><small class="mute">dumped ${a.dumped}/${a.launches}</small>` : ''}</span><span class="hide">${linkOf.get(a.w) ? `${linkOf.get(a.w)} wallet${linkOf.get(a.w) > 1 ? 's' : ''}` : '<span class="mute">—</span>'}</span></summary>
+        <div class="evrows">${a.entries.map(e => `<div><a href="#/token/${e.t.token}" data-pick="${e.t.token}">${esc(e.t.symbol)}</a><span>bought +${e.sec}s${e.share != null ? ` · ${pct(e.share)} of supply` : ''}${e.routed ? ' · via router' : ''}</span><span>${soldTxt(e.sold)}${e.moved > 0.05 ? ` · moved ${pct(e.moved)}` : ''}</span><a href="${X('tx', e.tx)}" target="_blank" rel="noopener">buy tx ↗</a></div>`).join('')}</div></details>`).join('') || '<p class="mute">No first-minute buyers in these launches.</p>'}
     </div>
-    <h2 style="font-size:22px;margin:28px 0 10px">Serial launchers</h2>
-    <p class="mute" style="margin-top:0">Wallets that created 3 or more of these ${recent.length} tokens.</p>
+    <h2 style="font-size:22px;margin:28px 0 6px">Suspected linked wallets</h2>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">Wallets that sniped two or more of the same launches, or bought in the same block. That pattern can mean one operator, but it isn't proof of common ownership.</p>
     <div class="list">
-      ${serial.map(x => `<div class="li"><span>${xlink('address', x.w)}<br><small class="mute">${toks(x.toks)}</small></span><span><b>${x.n}</b> tokens</span><span class="hide">${pct(x.n / recent.length)} of launches</span><span class="hide"></span></div>`).join('') || '<p class="mute">None.</p>'}
-    </div>`;
+      ${clusters.slice(0, 12).map((c, i) => `<details class="li6d"><summary class="li6 cl"><span><b>Group ${i + 1}</b> · ${c.g.length} wallets<br><small class="mute">${c.g.slice(0, 3).map(w => short(w)).join(', ')}${c.g.length > 3 ? '…' : ''}</small></span><span><b>${c.together.length}</b> <small class="mute">launches together</small></span><span class="hide">${c.sameBlock} same-block buys</span><span class="hide">${fmt(c.eth)} ETH</span><span>${soldTxt(c.sold)}</span><span class="hide"></span></summary>
+        <div class="evrows">${c.g.map(w => `<div>${xlink('address', w)}<span></span><span></span><span></span></div>`).join('')}${c.together.slice(0, 6).map(L => `<div><a href="#/token/${L.t.token}" data-pick="${L.t.token}">${esc(L.t.symbol)}</a><span>${L.buys.filter(b => c.g.includes(b.wallet)).length} buys by this group in minute one</span><span></span><a href="${X('block', L.buys.find(b => c.g.includes(b.wallet)).block)}" target="_blank" rel="noopener">block ↗</a></div>`).join('')}</div></details>`).join('') || '<p class="mute">No linked wallets found in these launches.</p>'}
+    </div>
+    <h2 style="font-size:22px;margin:28px 0 6px">Serial launchers</h2>
+    <p class="mute" style="margin:0 0 12px;font-size:14px">Wallets that created 3 or more of these ${recent.length} tokens.</p>
+    <div class="list">
+      ${serial.map(x => `<div class="li"><span>${xlink('address', x.w)}<br><small class="mute">${tokLinks(x.toks)}</small></span><span><b>${x.n}</b> tokens</span><span class="hide">${pct(x.n / recent.length)} of launches</span><span class="hide"></span></div>`).join('') || '<p class="mute">None.</p>'}
+    </div>
+    <p class="mute" style="font-size:13px;margin-top:18px">"Sold since" compares what a wallet bought from the pool with what it later sold back to the pool. Tokens moved to another wallet are shown separately as "moved", not as sold. ETH counts launches priced in ETH or FOBO.</p>`;
   btn.disabled = false; btn.textContent = 'Scan again';
 });
 

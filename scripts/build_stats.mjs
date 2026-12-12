@@ -106,11 +106,19 @@ log('head', head);
       const r = await batch(fresh.flatMap(l => { const tok = tAddr(l.topics[3]); return [{ method: 'eth_call', params: [{ to: tok, data: '0x06fdde03' }, 'latest'] }, { method: 'eth_call', params: [{ to: tok, data: '0x95d89b41' }, 'latest'] }, { method: 'eth_getTransactionByHash', params: [l.transactionHash] }]; }), 15);
       fresh.forEach((l, i) => {
         const tx = r[i * 3 + 2];
-        DB.tokens.push({ id: l.topics[1], token: tAddr(l.topics[3]), quote: tAddr(l.topics[2]), name: decStr(r[i * 3]), symbol: decStr(r[i * 3 + 1]), creator: tx?.from?.toLowerCase(), block: parseInt(l.blockNumber, 16), time: tx?.blockTimestamp ? parseInt(tx.blockTimestamp, 16) : null, tx: l.transactionHash });
+        DB.tokens.push({ id: l.topics[1], dec: null, token: tAddr(l.topics[3]), quote: tAddr(l.topics[2]), name: decStr(r[i * 3]), symbol: decStr(r[i * 3 + 1]), creator: tx?.from?.toLowerCase(), block: parseInt(l.blockNumber, 16), time: tx?.blockTimestamp ? parseInt(tx.blockTimestamp, 16) : null, tx: l.transactionHash });
       });
       log('new launches', fresh.length);
     }
     DB.snapshotBlock = head;
+  }
+}
+// token decimals: read from each new token's contract (all existing fobo.fun tokens were verified as 18)
+{
+  const need = DB.tokens.filter(t => t.dec == null);
+  if (need.length) {
+    const r = await batch(need.map(t => ({ method: 'eth_call', params: [{ to: t.token, data: '0x313ce567' }, 'latest'] })), 20);
+    need.forEach((t, i) => { const d = r[i] ? parseInt(r[i], 16) : NaN; t.dec = Number.isFinite(d) && d <= 36 ? d : 18; });
   }
 }
 const byId = new Map(DB.tokens.map(t => [t.id, t]));
@@ -122,7 +130,7 @@ const tickOf = new Map();
 ids.forEach((id, i) => { if (slot0[i] && slot0[i] !== '0x') { const w = BigInt(slot0[i]); if (w !== 0n) tickOf.set(id, Number(BigInt.asIntN(24, (w >> 160n) & 0xffffffn))); } });
 log('ticks', tickOf.size);
 const qdec = q => (DB.quotes[q] || {}).decimals ?? 18;
-const priceQ = (tick, q) => 1 / (Math.pow(1.0001, tick) * Math.pow(10, qdec(q) - 18));
+const priceQ = (tick, q, tdec = 18) => 1 / (Math.pow(1.0001, tick) * Math.pow(10, qdec(q) - tdec));
 const foboT = DB.tokens.find(t => t.token === FOBO);
 const foboEth = priceQ(tickOf.get(foboT.id), ETH);
 const qEth = q => q === ETH ? 1 : q === FOBO ? foboEth : null;
@@ -201,19 +209,19 @@ state.lastBlock = head; state.trBlock = head; state.mlBlock = head;
 const rows = {};
 for (const t of DB.tokens) {
   const tick = tickOf.get(t.id);
-  const pq = tick != null ? priceQ(tick, t.quote) : null;
+  const pq = tick != null ? priceQ(tick, t.quote, t.dec ?? 18) : null;
   const qe = qEth(t.quote);
   const pe = pq != null && qe != null ? pq * qe : null;
-  const supply = sup[DB.tokens.indexOf(t)] ? Number(BigInt(sup[DB.tokens.indexOf(t)])) / 1e18 : null;
+  const supply = sup[DB.tokens.indexOf(t)] ? Number(BigInt(sup[DB.tokens.indexOf(t)])) / Math.pow(10, t.dec ?? 18) : null;
   const v = vol.get(t.id);
   // floor: narrow hook position at or above the current tick
   let floorQ = null, depthQ = null;
   const P = state.positions[t.id] || {};
   const narrow = Object.entries(P).map(([k, L]) => { const [tl, tu] = k.split(':').map(Number); return { tl, tu, L: Number(L) }; }).filter(p => p.tu - p.tl <= 200 && (tick == null || p.tu > tick)).sort((a, b) => a.tl - b.tl);
-  if (narrow.length) { const f = narrow[0]; floorQ = priceQ(f.tl, t.quote); const sa = Math.pow(1.0001, Math.max(f.tl, tick ?? f.tl) / 2), sb = Math.pow(1.0001, f.tu / 2); depthQ = f.L * (1 / sa - 1 / sb) / Math.pow(10, qdec(t.quote)); }
+  if (narrow.length) { const f = narrow[0]; floorQ = priceQ(f.tl, t.quote, t.dec ?? 18); const sa = Math.pow(1.0001, Math.max(f.tl, tick ?? f.tl) / 2), sb = Math.pow(1.0001, f.tu / 2); depthQ = f.L * (1 / sa - 1 / sb) / Math.pow(10, qdec(t.quote)); }
   const downside = pq && floorQ ? Math.max(0, 1 - floorQ / pq) : null;
-  const change = v && v.n >= 2 && tick != null ? priceQ(tick, t.quote) / priceQ(v.first, t.quote) - 1 : null;
-  const holders = Object.values(state.balances[t.token] || {}).filter(v => v.length > 12).length; // ignore dust under 1e-6 tokens
+  const change = v && v.n >= 2 && tick != null ? priceQ(tick, t.quote, t.dec ?? 18) / priceQ(v.first, t.quote, t.dec ?? 18) - 1 : null;
+  const holders = Object.values(state.balances[t.token] || {}).filter(v => BigInt(v) * 1000000n > 10n ** BigInt(t.dec ?? 18)).length; // ignore dust under 1e-6 tokens
   const r = x => x == null || !isFinite(x) ? null : +x.toPrecision(5);
   rows[t.token] = [r(pq), r(pe), r(pe != null && supply ? pe * supply : null), r(v && qe != null ? v.q * qe : null), v ? v.n : 0, r(change), holders, r(floorQ), r(downside), r(depthQ != null && qe != null ? depthQ * qe : null), v ? v.buys : 0];
 }
