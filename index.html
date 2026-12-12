@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FOBO Scanner: floor, holders and snipers for every fobo.fun token</title>
+<meta name="description" content="Risk report for any fobo.fun token on Robinhood Chain: downside to the floor, floor depth, creator, holder concentration and launch snipers. Read live from the chain.">
+<style>
+:root{--bg:#0b0d0e;--panel:#121618;--line:#1f2629;--text:#e6ecec;--mute:#8a9799;--acc:#3ee6c8;--warn:#f5b84a;--bad:#ff6b6b;--good:#3ee68a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,13,14,.95);backdrop-filter:blur(6px);z-index:5;flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.3px;font-size:18px}.logo span{color:var(--acc)}
+nav{display:flex;gap:4px}
+nav button{background:none;border:1px solid transparent;color:var(--mute);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{color:var(--text);border-color:var(--line);background:var(--panel)}
+.live{margin-left:auto;font-size:12px;color:var(--mute)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px}
+main{max-width:1180px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:20px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.list-head{padding:12px;border-bottom:1px solid var(--line)}
+input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:8px;font:inherit}
+.list{max-height:70vh;overflow:auto}
+.row{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover,.row.on{background:#172024}
+.row .sym{font-weight:600}.row .meta{color:var(--mute);font-size:12px;text-align:right;white-space:nowrap}
+.muted{color:var(--mute)}.small{font-size:12px}
+.report{padding:20px}
+.title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.title h1{margin:0;font-size:26px}
+.addr{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .l{color:var(--mute);font-size:12px}.kpi .v{font-size:20px;font-weight:700;margin-top:2px}.kpi .s{color:var(--mute);font-size:12px}
+.meter{height:10px;border-radius:6px;background:#1c2427;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%}
+h2{font-size:16px;margin:24px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute);margin-left:6px}
+.tag.warn{color:var(--warn);border-color:#5a4520}.tag.bad{color:var(--bad);border-color:#5a2525}.tag.good{color:var(--good);border-color:#1f5a3a}
+.verdict{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);margin-top:4px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+.step{color:var(--mute);font-size:13px;margin:6px 0}
+.about{max-width:760px}.about code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:12px}
+footer{color:var(--mute);font-size:12px;text-align:center;padding:30px 20px}
+button.act{background:var(--acc);color:#04211c;border:0;padding:8px 14px;border-radius:8px;font-weight:700;cursor:pointer;font:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">FOBO<span>Scanner</span></div>
+  <nav>
+    <button data-tab="scan" class="on">Token report</button>
+    <button data-tab="snipers">Sniper board</button>
+    <button data-tab="about">How it works</button>
+  </nav>
+  <div class="live" id="live"><span class="dot"></span>Robinhood Chain</div>
+</header>
+<main>
+  <section id="tab-scan">
+    <div class="grid">
+      <div class="panel">
+        <div class="list-head">
+          <input type="search" id="q" placeholder="Search name, symbol or address">
+          <div class="small muted" id="count" style="margin-top:6px"></div>
+        </div>
+        <div class="list" id="list"></div>
+      </div>
+      <div class="panel report" id="report"></div>
+    </div>
+  </section>
+  <section id="tab-snipers" hidden>
+    <div class="panel report">
+      <h1 style="margin:0;font-size:22px">Sniper board</h1>
+      <p class="muted">Wallets that bought in the first 60 seconds of the most recent fobo.fun launches, read live from the chain. A wallet that shows up across many launches is almost certainly a bot.</p>
+      <select id="scanN" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;margin-right:8px"><option value="150">Last 150 launches</option><option value="400">Last 400 launches</option><option value="1000">Last 1,000 launches</option></select><button class="act" id="runSnipers">Scan</button> <span class="small muted">150 takes about 30 seconds</span>
+      <div id="sniperOut" style="margin-top:16px"></div>
+    </div>
+  </section>
+  <section id="tab-about" hidden>
+    <div class="panel report about" id="aboutBox"></div>
+  </section>
+</main>
+<footer>FOBO Scanner · built for #FOBOHackathon · data read directly from Robinhood Chain (chain ID 4663) · not financial advice</footer>
+
+<script>
+// ---------- chain constants ----------
+const RPC = 'https://rpc.mainnet.chain.robinhood.com';
+const EXPLORER = 'https://robinhoodchain.blockscout.com';
+const PM = '0x8366a39cc670b4001a1121b8f6a443a643e40951';   // Uniswap v4 PoolManager
+const HOOK = '0x0af57f62982d03066ef917acad87f771c06528ec'; // fobo.fun floor hook
+const FOBO = '0x000de658153f47f23e92973c8eb1e89762703676';
+const ETH = '0x0000000000000000000000000000000000000000';
+const T = {
+  swap: '0x40e9cecb9f5f1f1c5b9c97dec2917b7ee92e57ba5563708daca94dd84ad7112f',
+  ml:   '0xf208f4912782fd25c7f114ca3723a2d5dd6f3bcc3ac8db5af63baa85f711d5ec',
+  init: '0xdd466e674ea557f56295e2d0218a125ea4b4f0f6f3307b95f85e6110838d6438',
+  transfer: '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+};
+const IGNORE = new Set([PM, HOOK, ETH, '0x000000000000000000000000000000000000dead']);
+const LAUNCH_WINDOW = 60; // seconds
+const SCAN_N = 150;      // launches the sniper board scans
+
+// ---------- RPC helpers ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let rpcId = 0;
+let lastCall = 0;
+async function pace() { const wait = lastCall + 90 - Date.now(); lastCall = Math.max(Date.now(), lastCall + 90); if (wait > 0) await sleep(wait); }
+async function rpc(method, params) {
+  for (let a = 0; a < 8; a++) {
+    try {
+      await pace();
+      const res = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }) });
+      if (res.status === 429) { await sleep(800 * (a + 1)); continue; }
+      const j = await res.json();
+      if (j.error) {
+        if (j.error.code === 429) { await sleep(800 * (a + 1)); continue; }
+        const e = new Error(j.error.message); e.rpc = true; throw e;
+      }
+      return j.result;
+    } catch (e) { if (e.rpc) throw e; await sleep(800 * (a + 1)); }
+  }
+  throw new Error('RPC unavailable, try again in a minute');
+}
+async function rpcBatch(reqs) {
+  const out = [];
+  for (let i = 0; i < reqs.length; i += 10) {
+    const chunk = reqs.slice(i, i + 10);
+    for (let a = 0; a < 8; a++) {
+      await pace();
+      const res = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(chunk.map((r, k) => ({ jsonrpc: '2.0', id: k, ...r }))) }).catch(() => null);
+      if (!res || res.status === 429) { await sleep(800 * (a + 1)); continue; }
+      const j = await res.json().catch(() => null);
+      if (!Array.isArray(j) || j.some(x => x.error && x.error.code === 429)) { await sleep(800 * (a + 1)); continue; }
+      j.sort((x, y) => x.id - y.id); out.push(...j.map(x => x.result)); break;
+    }
+  }
+  return out;
+}
+const hex = n => '0x' + BigInt(n).toString(16);
+async function getLogs(filter, from, to) {
+  const MAX = 9_999_000;
+  if (to - from > MAX) { const out = []; for (let f = from; f <= to; f += MAX) out.push(...await getLogs(filter, f, Math.min(f + MAX - 1, to))); return out; }
+  try { return await rpc('eth_getLogs', [{ ...filter, fromBlock: hex(from), toBlock: hex(to) }]); }
+  catch (e) {
+    if (!/limit|exceed|too many/i.test(e.message) || from >= to) throw e;
+    const m = Math.floor((from + to) / 2);
+    return [...await getLogs(filter, from, m), ...await getLogs(filter, m + 1, to)];
+  }
+}
+// ---------- decoding ----------
+const word = (data, i) => data.slice(2 + i * 64, 2 + (i + 1) * 64);
+const u = w => BigInt('0x' + w);
+const s = (w, bits) => BigInt.asIntN(bits, BigInt('0x' + w));
+const topicAddr = t => '0x' + t.slice(26).toLowerCase();
+const pad = a => '0x' + a.toLowerCase().replace('0x', '').padStart(64, '0');
+function decSwap(l) { const d = l.data; return { a0: s(word(d, 0), 128), a1: s(word(d, 1), 128), tick: Number(s(word(d, 4), 24)), block: parseInt(l.blockNumber, 16), tx: l.transactionHash, ts: l.blockTimestamp && parseInt(l.blockTimestamp, 16) > 0 ? parseInt(l.blockTimestamp, 16) : null }; }
+function decML(l) { const d = l.data; return { sender: topicAddr(l.topics[2]), tl: Number(s(word(d, 0), 24)), tu: Number(s(word(d, 1), 24)), dl: s(word(d, 2), 256), block: parseInt(l.blockNumber, 16) }; }
+// ---------- formatting ----------
+const short = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
+const link = (kind, v, label) => `<a href="${EXPLORER}/${kind}/${v}" target="_blank" rel="noopener" class="addr">${label || short(v)}</a>`;
+function fmt(n, d = 4) {
+  if (n == null || !isFinite(n)) return '—';
+  const a = Math.abs(n);
+  if (a === 0) return '0';
+  if (a >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (a >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+  if (a >= 1) return n.toFixed(Math.min(d, 4));
+  const z = Math.floor(-Math.log10(a));
+  return n.toFixed(Math.min(z + 3, 18));
+}
+const pct = x => x == null || !isFinite(x) ? '—' : (x * 100).toFixed(x < 0.1 ? 1 : 0) + '%';
+const usd = x => x == null || !isFinite(x) ? '' : '$' + (x >= 1 ? x.toLocaleString(undefined, { maximumFractionDigits: 2 }) : fmt(x));
+const ago = t => { if (!t) return ''; const d = Date.now() / 1000 - t; if (d < 3600) return Math.round(d / 60) + 'm ago'; if (d < 86400) return Math.round(d / 3600) + 'h ago'; return Math.round(d / 86400) + 'd ago'; };
+const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- state ----------
+let DB = { tokens: [], quotes: {} }, head = 0, ethUsd = null, foboEth = null;
+const byToken = new Map();
+const qsym = q => (DB.quotes[q] || {}).symbol || short(q);
+const qdec = q => (DB.quotes[q] || {}).decimals ?? 18;
+
+async function loadDB() {
+  DB = await (await fetch('tokens.json')).json();
+  for (const t of DB.tokens) { t.token = t.token.toLowerCase(); t.quote = t.quote.toLowerCase(); byToken.set(t.token, t); }
+  const q = {}; for (const k in DB.quotes) q[k.toLowerCase()] = DB.quotes[k]; DB.quotes = q;
+  head = parseInt(await rpc('eth_blockNumber', []), 16);
+  // pick up launches since the snapshot
+  try {
+    const logs = await getLogs({ address: PM, topics: [T.init] }, DB.snapshotBlock + 1, head);
+    const fresh = logs.filter(l => ('0x' + word(l.data, 2).slice(24)).toLowerCase() === HOOK);
+    if (fresh.length) {
+      const reqs = fresh.flatMap(l => { const tok = topicAddr(l.topics[3]); return [{ method: 'eth_call', params: [{ to: tok, data: '0x06fdde03' }, 'latest'] }, { method: 'eth_call', params: [{ to: tok, data: '0x95d89b41' }, 'latest'] }, { method: 'eth_getTransactionByHash', params: [l.transactionHash] }]; });
+      const r = await rpcBatch(reqs);
+      fresh.forEach((l, i) => {
+        const t = { id: l.topics[1], token: topicAddr(l.topics[3]), quote: topicAddr(l.topics[2]), name: decStr(r[i * 3]), symbol: decStr(r[i * 3 + 1]), creator: r[i * 3 + 2]?.from, block: parseInt(l.blockNumber, 16), time: r[i * 3 + 2]?.blockTimestamp ? parseInt(r[i * 3 + 2].blockTimestamp, 16) : null, tx: l.transactionHash, fresh: true };
+        if (!byToken.has(t.token)) { DB.tokens.push(t); byToken.set(t.token, t); }
+      });
+    }
+  } catch (e) { console.warn('fresh launches', e); }
+  DB.tokens.sort((a, b) => b.block - a.block);
+}
+function decStr(h) {
+  if (!h || h === '0x') return '';
+  try { const off = Number(u(word(h, 0))); const len = Number(u(h.slice(2 + off * 2, 2 + off * 2 + 64))); const bytes = h.slice(2 + off * 2 + 64, 2 + off * 2 + 64 + len * 2); return new TextDecoder().decode(new Uint8Array(bytes.match(/../g).map(x => parseInt(x, 16)))); }
+  catch { return ''; }
+}
+async function loadEthUsd() {
+  try { const j = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd')).json(); ethUsd = j.ethereum.usd; } catch { ethUsd = null; }
+}
+// quote → ETH conversion (ETH = 1, FOBO via its own pool)
+function quoteInEth(q) { if (q === ETH) return 1; if (q === FOBO) return foboEth; return null; }
+function quoteUsd(q) { const e = quoteInEth(q); if (e != null && ethUsd) return e * ethUsd; const sy = qsym(q).toUpperCase(); if (sy.includes('USD')) return 1; return null; }
+
+// ---------- core analysis ----------
+// token is currency1, quote is currency0. tick price = token per quote (raw). Token price in quote:
+const tokenPrice = (tick, q) => 1 / (Math.pow(1.0001, tick) * Math.pow(10, qdec(q) - 18));
+
+async function latestSwap(t) {
+  const start = t.block;
+  for (const w of [100_000, 1_000_000, 5_000_000, 20_000_000, 200_000_000]) {
+    const from = Math.max(start, head - w);
+    const logs = await getLogs({ address: PM, topics: [T.swap, t.id] }, from, head);
+    if (logs.length) return decSwap(logs[logs.length - 1]);
+    if (from === start) break;
+  }
+  return null;
+}
+async function floorState(t, curTick) {
+  const logs = await getLogs({ address: PM, topics: [T.ml, t.id] }, t.block, head);
+  const pos = new Map();
+  for (const l of logs.map(decML)) {
+    const k = l.sender + ':' + l.tl + ':' + l.tu;
+    const p = pos.get(k) || { ...l, L: 0n, last: 0 };
+    p.L += l.dl; p.last = l.block; pos.set(k, p);
+  }
+  const open = [...pos.values()].filter(p => p.L > 0n && p.sender === HOOK);
+  // the floor is the hook's narrow ETH wall sitting below the price (above the current tick, since tick = token per quote)
+  const narrow = open.filter(p => p.tu - p.tl <= 200 && (curTick == null || p.tl >= curTick - 1));
+  if (!narrow.length) return { open, floor: null, moves: logs.length };
+  narrow.sort((a, b) => a.tl - b.tl);
+  const f = narrow[0];
+  const sa = Math.pow(1.0001, f.tl / 2), sb = Math.pow(1.0001, f.tu / 2);
+  const depthRaw = Number(f.L) * (1 / sa - 1 / sb); // quote units held in the wall
+  // how many times the floor has stepped up
+  const steps = logs.map(decML).filter(x => x.dl > 0n && x.tu - x.tl <= 200 && x.sender === HOOK).length;
+  return { floor: f, floorTick: f.tl, depth: depthRaw / Math.pow(10, qdec(t.quote)), steps, lastMove: f.last, open };
+}
+async function holders(t) {
+  const logs = await getLogs({ address: t.token, topics: [T.transfer] }, t.block, head);
+  const bal = new Map();
+  for (const l of logs) {
+    const from = topicAddr(l.topics[1]), to = topicAddr(l.topics[2]), v = u(word(l.data, 0));
+    bal.set(from, (bal.get(from) || 0n) - v); bal.set(to, (bal.get(to) || 0n) + v);
+  }
+  const sup = BigInt(await rpc('eth_call', [{ to: t.token, data: '0x18160ddd' }, 'latest']));
+  const list = [...bal.entries()].filter(([a, v]) => v > 0n && !IGNORE.has(a)).map(([a, v]) => ({ a, v: Number(v) / 1e18 })).filter(x => x.v > 1e-6).sort((x, y) => y.v - x.v);
+  const inPool = Number(bal.get(PM) || 0n) / 1e18;
+  return { list, supply: Number(sup) / 1e18, inPool, transfers: logs.length };
+}
+async function blockTime(n) { const b = await rpc('eth_getBlockByNumber', [hex(n), false]); return parseInt(b.timestamp, 16); }
+async function launchBuys(t) {
+  if (!t.time) t.time = await blockTime(t.block);
+  // one query covers well past the first minute; then read block times only until we pass 60s
+  const logs = await getLogs({ address: PM, topics: [T.swap, t.id] }, t.block, Math.min(t.block + 20000, head));
+  const swaps = logs.map(decSwap).filter(x => x.a1 > 0n);
+  if (!swaps.length) return [];
+  const blocks = [...new Set(swaps.map(x => x.block))].sort((a, b) => a - b);
+  const tsOf = new Map();
+  for (let i = 0; i < blocks.length; i += 10) {
+    const chunk = blocks.slice(i, i + 10);
+    const r = await rpcBatch(chunk.map(b => ({ method: 'eth_getBlockByNumber', params: [hex(b), false] })));
+    chunk.forEach((b, k) => tsOf.set(b, r[k] ? parseInt(r[k].timestamp, 16) : null));
+    const lastTs = tsOf.get(chunk[chunk.length - 1]);
+    if (lastTs != null && lastTs - t.time > LAUNCH_WINDOW) break;
+  }
+  const buys = swaps.filter(x => tsOf.has(x.block) && tsOf.get(x.block) != null && tsOf.get(x.block) - t.time <= LAUNCH_WINDOW).map(x => ({ ...x, ts: tsOf.get(x.block) }));
+  if (!buys.length) return [];
+  const txs = await rpcBatch([...new Set(buys.map(b => b.tx))].map(h => ({ method: 'eth_getTransactionByHash', params: [h] })));
+  const fromOf = new Map(txs.filter(Boolean).map(x => [x.hash, x.from.toLowerCase()]));
+  return buys.map(b => ({ wallet: fromOf.get(b.tx), block: b.block, sec: b.ts - t.time, spent: Number(-b.a0) / Math.pow(10, qdec(t.quote)), got: Number(b.a1) / 1e18, tx: b.tx }));
+}
+
+// ---------- risk verdict ----------
+function verdict(r) {
+  const flags = [];
+  if (r.untraded) return [['warn', 'Almost nothing has been bought yet: over 99% of supply is still in the pool, so there is no floor or holder picture to read']];
+  if (r.downside != null) {
+    if (r.downside <= 0.3) flags.push(['good', `Floor is close: worst case about −${pct(r.downside)} from here`]);
+    else if (r.downside <= 0.7) flags.push(['warn', `Floor is ${pct(r.downside)} below the price`]);
+    else flags.push(['bad', `Floor is far: price could fall ${pct(r.downside)} before the floor catches it`]);
+  } else flags.push(['warn', 'No floor wall found yet']);
+  if (r.top10 != null) {
+    if (r.top10 > 0.5) flags.push(['bad', `Top 10 wallets hold ${pct(r.top10)} of supply`]);
+    else if (r.top10 > 0.25) flags.push(['warn', `Top 10 wallets hold ${pct(r.top10)} of supply`]);
+    else flags.push(['good', `Holdings are spread out (top 10 hold ${pct(r.top10)})`]);
+  }
+  if (r.creatorShare != null) {
+    if (r.creatorShare > 0.1) flags.push(['bad', `Creator still holds ${pct(r.creatorShare)}`]);
+    else if (r.creatorShare > 0.03) flags.push(['warn', `Creator holds ${pct(r.creatorShare)}`]);
+    else flags.push(['good', `Creator holds ${pct(r.creatorShare)}`]);
+  }
+  if (r.bundled) flags.push(['bad', `${r.bundled} wallets bought in same-block bundles at launch, a sign of one operator`]);
+  if (r.sniperShare != null) {
+    if (r.sniperShare > 0.2) flags.push(['bad', `Launch snipers took ${pct(r.sniperShare)} of supply in the first minute`]);
+    else if (r.sniperShare > 0.05) flags.push(['warn', `Launch snipers took ${pct(r.sniperShare)} of supply in the first minute`]);
+    else flags.push(['good', `Little sniping at launch (${pct(r.sniperShare)} of supply)`]);
+  }
+  return flags;
+}
+
+// ---------- report UI ----------
+let current = null;
+async function openReport(addr) {
+  const t = byToken.get(addr.toLowerCase());
+  const el = document.getElementById('report');
+  if (!t) { el.innerHTML = `<p>That address isn't a fobo.fun token.</p>`; return; }
+  current = t.token; location.hash = '#/token/' + t.token;
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.t === t.token));
+  const q = t.quote, qs = qsym(q);
+  el.innerHTML = `
+    <div class="title"><h1>${esc(t.symbol || '?')}</h1><span class="muted">${esc(t.name)}</span><span class="tag">quoted in ${esc(qs)}</span></div>
+    <div class="small muted">Token ${link('token', t.token, t.token)} · Pool <span class="addr">${short(t.id)}</span> · Launched ${t.time ? new Date(t.time * 1000).toUTCString().replace(' GMT', ' UTC') : 'block ' + t.block} ${link('tx', t.tx, 'launch tx')}</div>
+    <div id="steps"><p class="step"><span class="spin"></span>Reading price and floor from the chain…</p></div>
+    <div id="body"></div>`;
+  const steps = document.getElementById('steps'), body = document.getElementById('body');
+  const step = m => { steps.innerHTML = `<p class="step"><span class="spin"></span>${m}</p>`; };
+  try {
+    const r = {};
+    const sw = await latestSwap(t);
+    if (current !== t.token) return;
+    r.tick = sw ? sw.tick : null;
+    r.price = sw ? tokenPrice(sw.tick, q) : null;
+    const fs = await floorState(t, r.tick);
+    if (current !== t.token) return;
+    r.floorPrice = fs.floor ? tokenPrice(fs.floorTick, q) : null;
+    r.downside = r.price && r.floorPrice ? Math.max(0, 1 - r.floorPrice / r.price) : null;
+    r.depth = fs.depth;
+    const qu = quoteUsd(q);
+    renderTop(t, r, fs, qu, body);
+    step('Counting holders…');
+    const h = await holders(t);
+    if (current !== t.token) return;
+    const circ = h.supply;
+    r.untraded = h.inPool / circ > 0.99;
+    r.top10 = h.list.slice(0, 10).reduce((a, x) => a + x.v, 0) / circ;
+    const cb = h.list.find(x => x.a === (t.creator || '').toLowerCase());
+    r.creatorShare = (cb ? cb.v : 0) / circ;
+    step('Finding launch snipers…');
+    const buys = await launchBuys(t);
+    if (current !== t.token) return;
+    const sn = buys.filter(b => b.wallet && b.wallet !== (t.creator || '').toLowerCase());
+    r.sniperShare = sn.reduce((a, b) => a + b.got, 0) / circ;
+    { const pb = new Map(); for (const b of sn) { const x = pb.get(b.block) || new Set(); x.add(b.wallet); pb.set(b.block, x); } const bw = new Set(); for (const x of pb.values()) if (x.size >= 3) x.forEach(w => bw.add(w)); r.bundled = bw.size; }
+    steps.innerHTML = '';
+    renderRest(t, r, h, buys, body, qu);
+  } catch (e) {
+    steps.innerHTML = `<p class="step" style="color:var(--bad)">Couldn't finish reading the chain: ${esc(e.message)}. <a href="#" onclick="openReport('${t.token}');return false">Try again</a></p>`;
+  }
+}
+function renderTop(t, r, fs, qu, body) {
+  const qs = qsym(t.quote);
+  const dn = r.downside;
+  const col = dn == null ? 'var(--mute)' : dn <= 0.3 ? 'var(--good)' : dn <= 0.7 ? 'var(--warn)' : 'var(--bad)';
+  body.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="l">Price</div><div class="v">${fmt(r.price)} <span class="small muted">${esc(qs)}</span></div><div class="s">${qu ? usd(r.price * qu) : ''}</div></div>
+      <div class="kpi"><div class="l">Floor price</div><div class="v">${fmt(r.floorPrice)} <span class="small muted">${esc(qs)}</span></div><div class="s">${qu && r.floorPrice ? usd(r.floorPrice * qu) : 'rises, never falls'}</div></div>
+      <div class="kpi"><div class="l">Downside to floor</div><div class="v" style="color:${col}">${dn == null ? '—' : '−' + pct(dn)}</div><div class="meter"><i style="width:${dn == null ? 0 : Math.min(100, dn * 100)}%;background:${col}"></i></div></div>
+      <div class="kpi"><div class="l">Floor wall depth</div><div class="v">${fmt(r.depth)} <span class="small muted">${esc(qs)}</span></div><div class="s">${qu && r.depth ? usd(r.depth * qu) + ' ready to buy' : 'ready to buy at the floor'}</div></div>
+    </div>
+    <div class="small muted">Floor has stepped up ${fs.steps ?? 0} time${fs.steps === 1 ? '' : 's'}${fs.lastMove ? ` · last move at block ${fs.lastMove}` : ''}. The floor is the fobo hook's own liquidity wall below the price, so it can't be pulled.</div>
+    <div id="rest"><p class="step"><span class="spin"></span>Loading holders and snipers…</p></div>`;
+}
+function renderRest(t, r, h, buys, body, qu) {
+  const qs = qsym(t.quote);
+  const creator = (t.creator || '').toLowerCase();
+  const sniperSet = new Set(buys.map(b => b.wallet));
+  // bundles: 3+ different wallets buying in the same block is a sign of one operator
+  const perBlock = new Map(); for (const b of buys) { if (!b.wallet || b.wallet === creator) continue; const x = perBlock.get(b.block) || new Set(); x.add(b.wallet); perBlock.set(b.block, x); }
+  const bundled = new Set(); for (const ws of perBlock.values()) if (ws.size >= 3) ws.forEach(w => bundled.add(w));
+  const flags = verdict(r);
+  const rows = h.list.slice(0, 10).map((x, i) => `<tr><td>${i + 1}</td><td>${link('address', x.a)}${x.a === creator ? '<span class="tag warn">creator</span>' : ''}${sniperSet.has(x.a) && x.a !== creator ? '<span class="tag bad">sniper</span>' : ''}</td><td class="num">${fmt(x.v)}</td><td class="num">${pct(x.v / h.supply)}</td></tr>`).join('');
+  const brow = buys.slice(0, 25).map(b => `<tr><td class="num">+${b.sec}s</td><td>${b.wallet ? link('address', b.wallet) : '?'}${b.wallet === creator ? '<span class="tag warn">creator</span>' : ''}${bundled.has(b.wallet) ? '<span class="tag bad">bundle</span>' : ''}</td><td class="num">${fmt(b.spent)} ${esc(qs)}</td><td class="num">${pct(b.got / h.supply)}</td><td>${link('tx', b.tx, 'tx')}</td></tr>`).join('');
+  document.getElementById('rest').innerHTML = `
+    <h2>Verdict</h2>
+    <div class="verdict">${flags.map(([k, m]) => `<div><span class="tag ${k}" style="margin:0 8px 0 0">${k === 'good' ? 'ok' : k === 'warn' ? 'watch' : 'risk'}</span>${esc(m)}</div>`).join('')}</div>
+    <h2>Creator</h2>
+    <div>${t.creator ? link('address', t.creator, t.creator) : 'unknown'} · holds ${pct(r.creatorShare)} of supply</div>
+    <h2>Top holders <span class="muted small">(excluding the pool and hook · ${h.list.length} holders · ${fmt(h.inPool)} ${esc(t.symbol)} in the pool)</span></h2>
+    <table><tr><th>#</th><th>Wallet</th><th class="num">Balance</th><th class="num">Share</th></tr>${rows || '<tr><td colspan=4 class="muted">No holders found</td></tr>'}</table>
+    <h2>Bought in the first 60 seconds <span class="muted small">(${buys.length} buys${bundled.size ? ` · ${bundled.size} wallets bought in bundles of 3+ in one block` : ''})</span></h2>
+    <table><tr><th class="num">When</th><th>Wallet</th><th class="num">Spent</th><th class="num">Supply</th><th></th></tr>${brow || '<tr><td colspan=5 class="muted">Nobody bought in the first minute</td></tr>'}</table>`;
+}
+
+// ---------- list UI ----------
+function renderList() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const items = DB.tokens.filter(t => !q || (t.symbol || '').toLowerCase().includes(q) || (t.name || '').toLowerCase().includes(q) || t.token.includes(q));
+  document.getElementById('count').textContent = `${items.length.toLocaleString()} of ${DB.tokens.length.toLocaleString()} fobo.fun tokens`;
+  document.getElementById('list').innerHTML = items.slice(0, 300).map(t => `<div class="row${t.token === current ? ' on' : ''}" data-t="${t.token}"><div><div class="sym">${esc(t.symbol || '?')}${t.token === FOBO ? '<span class="tag good">platform</span>' : ''}</div><div class="small muted">${esc((t.name || '').slice(0, 28))}</div></div><div class="meta">${esc(qsym(t.quote))}<br>${ago(t.time)}</div></div>`).join('');
+}
+document.getElementById('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openReport(r.dataset.t); });
+document.getElementById('q').addEventListener('input', () => {
+  renderList();
+  const v = document.getElementById('q').value.trim().toLowerCase();
+  if (/^0x[0-9a-f]{40}$/.test(v) && byToken.has(v)) openReport(v);
+});
+
+// ---------- sniper board ----------
+document.getElementById('runSnipers').addEventListener('click', async () => {
+  const out = document.getElementById('sniperOut');
+  const recent = DB.tokens.filter(t => t.block < head - 1500).slice(0, +document.getElementById('scanN').value || SCAN_N);
+  const agg = new Map(); let done = 0, totalBuys = 0;
+  out.innerHTML = `<p class="step"><span class="spin"></span>Scanning launches… 0/${recent.length}</p>`;
+  for (const t of recent) {
+    try {
+      const buys = await launchBuys(t);
+      totalBuys += buys.length;
+      const seen = new Set();
+      for (const b of buys) {
+        if (!b.wallet || b.wallet === (t.creator || '').toLowerCase()) continue;
+        const a = agg.get(b.wallet) || { w: b.wallet, launches: 0, buys: 0, spentEth: 0, fastest: 999, tokens: [] };
+        a.buys++; if (!seen.has(b.wallet)) { a.launches++; a.tokens.push(t.symbol); seen.add(b.wallet); }
+        const e = quoteInEth(t.quote); if (e != null) a.spentEth += b.spent * e;
+        a.fastest = Math.min(a.fastest, b.sec); agg.set(b.wallet, a);
+      }
+    } catch (e) { console.warn(e); }
+    done++; out.innerHTML = `<p class="step"><span class="spin"></span>Scanning launches… ${done}/${recent.length}</p>`;
+  }
+  const list = [...agg.values()].sort((a, b) => b.launches - a.launches || a.fastest - b.fastest);
+  const cr = new Map(); for (const t of recent) if (t.creator) { const k = t.creator.toLowerCase(); const x = cr.get(k) || { w: k, n: 0, syms: [] }; x.n++; x.syms.push(t.symbol); cr.set(k, x); }
+  const serial = [...cr.values()].filter(x => x.n >= 3).sort((a, b) => b.n - a.n);
+  const repeat = list.filter(a => a.launches >= 3).length;
+  out.innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><div class="l">Launches scanned</div><div class="v">${recent.length}</div></div>
+      <div class="kpi"><div class="l">First-minute buys</div><div class="v">${totalBuys}</div></div>
+      <div class="kpi"><div class="l">Unique sniper wallets</div><div class="v">${list.length}</div></div>
+      <div class="kpi"><div class="l">Hit 3+ launches</div><div class="v" style="color:var(--bad)">${repeat}</div><div class="s">likely bots</div></div>
+      <div class="kpi"><div class="l">Serial launchers</div><div class="v" style="color:var(--warn)">${serial.length}</div><div class="s">created 3+ tokens</div></div>
+    </div>
+    <table><tr><th>Wallet</th><th class="num">Launches sniped</th><th class="num">Fastest buy</th><th class="num">ETH spent</th><th>Tokens</th></tr>
+    ${list.slice(0, 40).map(a => `<tr><td>${link('address', a.w)}${a.launches >= 3 ? '<span class="tag bad">bot?</span>' : ''}</td><td class="num">${a.launches}</td><td class="num">+${a.fastest}s</td><td class="num">${fmt(a.spentEth)}</td><td class="small muted">${esc(a.tokens.slice(0, 6).join(', '))}${a.tokens.length > 6 ? '…' : ''}</td></tr>`).join('')}</table>
+    <p class="small muted">ETH spent counts launches quoted in ETH and FOBO (converted at FOBO's current price). Creator buys are excluded.</p>
+    <h2>Serial launchers <span class="muted small">(wallets that created 3+ of these ${recent.length} launches)</span></h2>
+    <table><tr><th>Creator</th><th class="num">Launches</th><th class="num">Share</th><th>Recent tokens</th></tr>
+    ${serial.map(x => `<tr><td>${link('address', x.w)}</td><td class="num">${x.n}</td><td class="num">${pct(x.n / recent.length)}</td><td class="small muted">${esc(x.syms.slice(0, 6).join(', '))}${x.syms.length > 6 ? '…' : ''}</td></tr>`).join('') || '<tr><td colspan=4 class="muted">None</td></tr>'}</table>`;
+});
+
+// ---------- about ----------
+function renderAbout() {
+  document.getElementById('aboutBox').innerHTML = `
+  <h1 style="margin-top:0;font-size:22px">How FOBO Scanner works</h1>
+  <p>Every fobo.fun token has a price floor that only goes up. That makes one question answerable for the first time: <b>how much can I lose from here?</b> FOBO Scanner answers it for any fobo.fun token, then adds the other things you'd check before buying: who holds the supply, what the creator kept, and who sniped the launch.</p>
+  <p>Nothing comes from a private API. The page reads Robinhood Chain directly from your browser through the public RPC, so every number can be checked on the explorer.</p>
+  <h2>What each number means</h2>
+  <ul>
+    <li><b>Price</b> comes from the token's latest swap in its Uniswap v4 pool.</li>
+    <li><b>Floor price</b> is the fobo hook's narrow liquidity wall below the price. It holds the quote asset (ETH, FOBO…) and buys back tokens if the price falls to it. The hook moves it up as trading tax comes in. FOBO Scanner rebuilds it from the pool's <code>ModifyLiquidity</code> events.</li>
+    <li><b>Downside to floor</b> is how far the price could fall before the wall starts buying.</li>
+    <li><b>Floor wall depth</b> is how much quote asset sits in that wall.</li>
+    <li><b>Holders</b> are rebuilt from every <code>Transfer</code> of the token, excluding the pool and hook.</li>
+    <li><b>Snipers</b> are wallets that bought within 60 seconds of the pool being created, when the launch tax is falling from 90%.</li>
+  </ul>
+  <h2>Contracts it reads</h2>
+  <table>
+    <tr><td>Uniswap v4 PoolManager</td><td>${link('address', PM, PM)}</td></tr>
+    <tr><td>fobo.fun floor hook</td><td>${link('address', HOOK, HOOK)}</td></tr>
+    <tr><td>$FOBO token</td><td>${link('token', FOBO, FOBO)}</td></tr>
+    <tr><td>Network</td><td>Robinhood Chain, chain ID 4663 · RPC <span class="addr">${RPC}</span></td></tr>
+  </table>
+  <h2>Limits</h2>
+  <ul><li>Snapshot of launches up to block ${DB.snapshotBlock?.toLocaleString?.() || ''}; newer launches are picked up live when the page loads.</li><li>The public RPC is rate-limited, so big tokens can take a few seconds.</li><li>Not financial advice. Always check the contract yourself.</li></ul>`;
+}
+
+// ---------- tabs & boot ----------
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  for (const id of ['scan', 'snipers', 'about']) document.getElementById('tab-' + id).hidden = id !== b.dataset.tab;
+}));
+(async () => {
+  document.getElementById('report').innerHTML = '<p class="step"><span class="spin"></span>Loading fobo.fun launches…</p>';
+  await Promise.all([loadDB(), loadEthUsd()]);
+  document.getElementById('live').innerHTML = `<span class="dot"></span>Robinhood Chain · block ${head.toLocaleString()}`;
+  renderList(); renderAbout();
+  // FOBO's own price in ETH, used to convert FOBO-quoted tokens
+  try { const sw = await latestSwap(byToken.get(FOBO)); if (sw) foboEth = tokenPrice(sw.tick, ETH); } catch {}
+  const m = location.hash.match(/#\/token\/(0x[0-9a-fA-F]{40})/);
+  openReport(m ? m[1] : FOBO);
+})();
+</script>
+</body>
+</html>
