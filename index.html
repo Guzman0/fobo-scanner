@@ -709,7 +709,7 @@ $('q').addEventListener('keydown', e => {
 });
 $('drop').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pick(b.dataset.t); });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) $('drop').hidden = true; });
-function pick(addr) { $('drop').hidden = true; $('q').value = ''; $('q').blur(); openReport(addr, true); }
+function pick(addr) { $('drop').hidden = true; $('q').value = ''; $('q').blur(); if (addr.toLowerCase() === current && $('more').innerHTML) { $('reportHead').scrollIntoView({ block: 'start' }); return; } openReport(addr, true); }
 document.addEventListener('click', e => { const c = e.target.closest('[data-pick]'); if (c) { e.preventDefault(); pick(c.dataset.pick); } });
 
 function renderHome() {
@@ -775,7 +775,7 @@ function renderAbout() {
   <ul>
     <li><b>Price:</b> the token's latest trade in its Uniswap v4 pool.</li>
     <li><b>Floor:</b> part of every trade's fee goes into a pot of ETH (or FOBO) that sits just below the price, ready to buy tokens back. As the pot grows, the floor moves up, never down. We rebuild it from the pool's liquidity events.</li>
-    <li><b>Max drop:</b> how far the price can fall before that wall starts buying.</li>
+    <li><b>Max drop:</b> how far the price can fall before the floor pot starts buying.</li>
     <li><b>Holders:</b> rebuilt from every transfer of the token, leaving out the pool and hook.</li>
     <li><b>Launch buyers:</b> every buy in the first 60 seconds. Three or more wallets in one block is flagged as a bundle.</li>
   </ul>
