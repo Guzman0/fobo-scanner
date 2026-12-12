@@ -1,0 +1,6 @@
+{
+  "name": "fobo-scanner",
+  "private": true,
+  "type": "module",
+  "dependencies": { "viem": "2.58.13" }
+}

@@ -10,7 +10,7 @@
 <style>
 :root{--bg:#0c1311;--bg2:#101b18;--card:#14211e;--card2:#192a26;--line:#223631;--ink:#eef6f3;--mute:#93aaa3;--mint:#4ef0c8;--mint2:#2bc9a3;--gold:#f2c14e;--red:#ff7a70;--amber:#ffb547;--green:#4ee08e;--r:20px}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
 a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
 button{font:inherit;cursor:pointer}
@@ -82,6 +82,42 @@ button{font:inherit;cursor:pointer}
 </div></section>
 
 <style>
+.mkt{padding:6px 0 10px}
+.mhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.mhead h2{font-size:26px;margin:0}
+.upd{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin-bottom:10px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid var(--line);background:var(--bg2);color:var(--mute);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px}
+.tab.on{background:var(--ink);color:#0c1311;border-color:var(--ink)}
+.blurb{color:var(--mute);font-size:14px;margin:0 0 12px}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tr{display:grid;grid-template-columns:34px minmax(0,1.6fr) repeat(5,minmax(0,1fr));gap:10px;align-items:center;padding:11px 18px;border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer;text-align:right;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--ink)}
+.tr:hover{background:var(--card2)}
+.tr.h{cursor:default;color:var(--mute);font-size:12px;border-top:0;padding-block:12px}
+.tr.h:hover{background:none}
+.tr .rk{color:var(--mute);text-align:left}
+.tr .tk{display:flex;align-items:center;gap:10px;text-align:left}
+.tr .tk .av{width:34px;height:34px;font-size:12px}
+.tr .tk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .tk small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .hl{font-weight:700;color:var(--ink)}
+.up{color:var(--green)}.dn{color:var(--red)}
+.more{display:block;width:100%;padding:14px;background:none;border:0;border-top:1px solid var(--line);color:var(--mint);font-weight:600}
+@media(max-width:760px){.tr{grid-template-columns:26px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);padding:11px 14px}.tr .c3,.tr .c4,.tr .c5{display:none}}
+.minis{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 16px}
+.mini{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px}
+.mini b{display:block;font-size:16px}
+.mini span{color:var(--mute)}
+.sechead{font-size:26px;margin:34px 0 12px}
+</style>
+<section class="mkt"><div class="wrap">
+  <div class="mhead"><h2>Explore fobo.fun</h2><span class="upd" id="upd"></span></div>
+  <div class="tabs" id="tabs"></div>
+  <p class="blurb" id="blurb"></p>
+  <div class="tbl" id="tbl"><div class="sk" style="height:420px;border-radius:0"></div></div>
+</div></section>
+<style>
 .report{padding:10px 0 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .thead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
@@ -149,8 +185,8 @@ details[open] summary::after{transform:rotate(-135deg)}
 .rc b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rc small{color:var(--mute)}
 </style>
 <section class="report"><div class="wrap">
+  <h2 class="sechead" id="reportHead">Token report</h2>
   <div id="report"></div>
-  <div class="recent"><h3>Newest launches</h3><div class="rgrid" id="recent"></div></div>
 </div></section>
 </main>
 
@@ -346,11 +382,11 @@ async function floorState(t, curTick) {
   }
   const open = [...pos.values()].filter(p => p.L > 0n && p.sender === HOOK);
   // the floor is the hook's narrow ETH wall sitting below the price (above the current tick, since tick = token per quote)
-  const narrow = open.filter(p => p.tu - p.tl <= 200 && (curTick == null || p.tl >= curTick - 1));
+  const narrow = open.filter(p => p.tu - p.tl <= 200 && (curTick == null || p.tu > curTick));
   if (!narrow.length) return { open, floor: null, moves: logs.length };
   narrow.sort((a, b) => a.tl - b.tl);
   const f = narrow[0];
-  const sa = Math.pow(1.0001, f.tl / 2), sb = Math.pow(1.0001, f.tu / 2);
+  const sa = Math.pow(1.0001, Math.max(f.tl, curTick ?? f.tl) / 2), sb = Math.pow(1.0001, f.tu / 2);
   const depthRaw = Number(f.L) * (1 / sa - 1 / sb); // quote units held in the wall
   // how many times the floor has stepped up
   const steps = logs.map(decML).filter(x => x.dl > 0n && x.tu - x.tl <= 200 && x.sender === HOOK).length;
@@ -448,6 +484,7 @@ function shell(t) {
         <button class="btn" id="share">Copy link</button>
       </div>
     </div>
+    ${(() => { const o = S.get(t.token); if (!o) return ''; return `<div class="minis"><div class="mini"><span>Market cap</span><b>${money(o.mcapEth)}</b></div><div class="mini"><span>Volume 24h</span><b>${money(o.vol24Eth)}</b></div><div class="mini"><span>24h change</span><b>${chg(o.change24)}</b></div><div class="mini"><span>Holders</span><b>${(o.holders || 0).toLocaleString()}</b></div><div class="mini"><span>Trades 24h</span><b>${(o.trades24 || 0).toLocaleString()}</b></div></div>`; })()}
     <div class="steps" id="steps"><span class="st on" data-s="0">Price and floor</span><span class="st" data-s="1">Holders</span><span class="st" data-s="2">Launch buyers</span></div>
     <div class="main">
       <div class="card" style="background:var(--bg2)" id="gaugeBox"><div class="sk" style="height:300px"></div></div>
@@ -465,7 +502,7 @@ async function openReport(addr, scroll) {
   current = t.token;
   if (location.hash !== '#/token/' + t.token) history.replaceState(null, '', '#/token/' + t.token);
   shell(t);
-  if (scroll) $('report').scrollIntoView({ block: 'start' });
+  if (scroll) $('reportHead').scrollIntoView({ block: 'start' });
   const q = t.quote, qu = quoteUsd(q);
   try {
     const r = {};
@@ -566,6 +603,53 @@ function renderMore(t, r, h, buys, bundled) {
     </details>`;
 }
 
+// ---------- stats & lists ----------
+let S = new Map(), statsMeta = null;
+async function loadStats() {
+  try {
+    const j = await (await fetch('stats.json?' + Math.floor(Date.now() / 600000))).json();
+    statsMeta = j;
+    for (const [tok, r] of Object.entries(j.rows)) { const o = {}; j.cols.forEach((c, i) => o[c] = r[i]); S.set(tok, o); }
+    if (j.foboEth && !foboEth) foboEth = j.foboEth;
+  } catch (e) { console.warn('stats', e); }
+}
+const money = eth => eth == null ? '—' : ethUsd ? '$' + compact(eth * ethUsd) : fmt(eth) + ' ETH';
+const compact = x => x >= 1e9 ? (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? (x / 1e6).toFixed(2) + 'M' : x >= 1e3 ? (x / 1e3).toFixed(1) + 'K' : x >= 1 ? x.toFixed(2) : fmt(x);
+const priceUsd = o => o.priceEth == null ? (o.priceQ == null ? '—' : fmt(o.priceQ)) : ethUsd ? usd(o.priceEth * ethUsd) : fmt(o.priceEth) + ' ETH';
+const chg = x => x == null ? '<span class="mute">—</span>' : `<span class="${x >= 0 ? 'up' : 'dn'}">${x >= 0 ? '+' : ''}${(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)}%</span>`;
+const LISTS = [
+  { k: 'mcap', name: 'Market cap', blurb: 'The biggest fobo.fun tokens by market cap (price × total supply), counting tokens with 20+ holders.', key: o => o.mcapEth, ok: o => o.mcapEth > 0 && o.holders >= 20, show: o => money(o.mcapEth) },
+  { k: 'vol', name: 'Volume 24h', blurb: 'Where the trading is: most volume in the last 24 hours.', key: o => o.vol24Eth, ok: o => o.vol24Eth > 0, show: o => money(o.vol24Eth) },
+  { k: 'holders', name: 'Holders', blurb: 'Tokens with the most wallets holding them.', key: o => o.holders, ok: o => o.holders > 0, show: o => o.holders.toLocaleString() },
+  { k: 'gain', name: 'Top gainers', blurb: 'Biggest price moves up in the last 24 hours (3+ trades).', key: o => o.change24, ok: o => o.trades24 >= 3 && o.change24 > 0, show: o => chg(o.change24) },
+  { k: 'floor', name: 'Closest to floor', blurb: 'Smallest worst-case drop: the price is close to a floor that only goes up. Only tokens with 25+ holders and a floor wall of 0.1 ETH or more.', key: o => -o.downside, ok: o => o.downside != null && o.depthEth >= 0.1 && o.holders >= 25, show: o => o.downside < 0.005 ? 'At floor' : '−' + pct(o.downside) },
+  { k: 'depth', name: 'Deepest floors', blurb: 'The most ETH waiting in the floor wall to buy tokens back.', key: o => o.depthEth, ok: o => o.depthEth > 0, show: o => money(o.depthEth) },
+  { k: 'trades', name: 'Most traded', blurb: 'Most trades in the last 24 hours.', key: o => o.trades24, ok: o => o.trades24 > 0, show: o => o.trades24.toLocaleString() },
+  { k: 'new', name: 'Newest', blurb: 'The latest fobo.fun launches.', key: o => o._block, ok: () => true, show: o => daysAgo(o._time) },
+];
+let curList = 'mcap', listN = 15;
+function renderTabs() {
+  $('tabs').innerHTML = LISTS.map(l => `<button class="tab${l.k === curList ? ' on' : ''}" data-l="${l.k}">${l.name}</button>`).join('');
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (!b) return; curList = b.dataset.l; listN = 15; renderTabs(); renderTable(); });
+function renderTable() {
+  const L = LISTS.find(l => l.k === curList);
+  $('blurb').textContent = L.blurb;
+  const rows = [];
+  for (const t of DB.tokens) { const o = { ...(S.get(t.token) || {}), _t: t, _block: t.block, _time: t.time }; if (o.holders == null) o.holders = 0; try { if (L.ok(o)) rows.push(o); } catch {} }
+  rows.sort((a, b) => (L.key(b) ?? -Infinity) - (L.key(a) ?? -Infinity));
+  const COLS = [
+    { k: 'mcap', h: 'Market cap', v: o => money(o.mcapEth) },
+    { k: 'vol', h: 'Volume 24h', v: o => money(o.vol24Eth) },
+    { k: 'holders', h: 'Holders', v: o => (o.holders || 0).toLocaleString() },
+    { k: 'floor', h: 'Floor drop', v: o => o.downside == null ? '—' : o.downside < 0.005 ? 'At floor' : '−' + pct(o.downside) },
+  ].filter(c => c.k !== L.k).slice(0, 3);
+  const head = `<div class="tr h"><span class="rk">#</span><span class="tk">Token</span><span>${esc(L.name)}</span><span>Price</span>${COLS.map((c, i) => `<span class="c${i + 3}">${c.h}</span>`).join('')}</div>`;
+  const body = rows.slice(0, listN).map((o, i) => { const t = o._t; return `<button class="tr" data-pick="${t.token}"><span class="rk">${i + 1}</span><span class="tk">${avatar(t)}<span><b>${esc(t.symbol)}</b><small>${esc((t.name || '').slice(0, 24))}</small></span></span><span class="hl">${L.show(o)}</span><span>${priceUsd(o)}</span>${COLS.map((c, j) => `<span class="c${j + 3}">${c.v(o)}</span>`).join('')}</button>`; }).join('');
+  $('tbl').innerHTML = head + (body || '<p class="mute" style="padding:18px">Nothing here yet.</p>') + (rows.length > listN ? `<button class="more" id="moreBtn">Show more (${Math.min(rows.length - listN, 35)} more)</button>` : '');
+  const mb = $('moreBtn'); if (mb) mb.onclick = () => { listN += 35; renderTable(); };
+}
+
 // ---------- search ----------
 let hi = -1, matches = [];
 function search(v) {
@@ -602,7 +686,8 @@ function renderHome() {
   $('nTok').textContent = DB.tokens.length.toLocaleString();
   const picks = [byToken.get(FOBO), ...DB.tokens.filter(t => t.token !== FOBO).slice(0, 3)].filter(Boolean);
   $('chips').innerHTML = '<span>Try</span>' + picks.map(t => `<button class="chip" data-pick="${t.token}">${esc(t.symbol)}</button>`).join('');
-  $('recent').innerHTML = DB.tokens.slice(0, 12).map(t => `<button class="rc" data-pick="${t.token}">${avatar(t)}<div><b>${esc(t.symbol)}</b><small>${esc(qsym(t.quote))} · ${daysAgo(t.time)}</small></div></button>`).join('');
+  renderTabs(); renderTable();
+  if (statsMeta) $('upd').innerHTML = `<span class="live"></span>Updated ${ago(statsMeta.updated)}`;
 }
 
 // ---------- bot watch ----------
@@ -692,7 +777,7 @@ function route() {
 window.addEventListener('hashchange', route);
 (async () => {
   $('report').innerHTML = '<div class="card"><div class="sk" style="height:52px;width:50%;margin-bottom:18px"></div><div class="sk" style="height:300px"></div></div>';
-  await Promise.all([loadDB(), loadEthUsd()]);
+  await Promise.all([loadDB(), loadEthUsd(), loadStats()]);
   renderHome(); renderAbout();
   try { const sw = await latestSwap(byToken.get(FOBO)); if (sw) foboEth = tokenPrice(sw.tick, ETH); } catch {}
   route();
