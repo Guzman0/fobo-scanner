@@ -31,6 +31,7 @@ jobs:
       - name: Build stats.json
         run: node scripts/build_stats.mjs .
       - name: Save chain state
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: .state
@@ -39,5 +40,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          # put the fresh files on top of whatever is on main now, so the push can't be rejected
+          cp stats.json tokens.json "$RUNNER_TEMP/"
+          git fetch origin main
+          git reset --hard origin/main
+          cp "$RUNNER_TEMP/stats.json" "$RUNNER_TEMP/tokens.json" .
           git add stats.json tokens.json
-          git diff --cached --quiet || git commit -m "Refresh stats" && git push
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Refresh stats" && git push origin HEAD:main; fi
