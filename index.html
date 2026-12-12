@@ -82,6 +82,34 @@ button{font:inherit;cursor:pointer}
 </div></section>
 
 <style>
+.what{padding:8px 0 26px}
+.wbox{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.wbox h2{margin:0 0 4px;font-size:24px}
+.wbox>p{color:var(--mute);margin:0 0 18px;max-width:720px}
+.wsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.wsteps{grid-template-columns:1fr}}
+.ws{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:14px;align-items:flex-start}
+.ws .num{width:34px;height:34px;border-radius:50%;background:var(--mint);color:#06231c;font-weight:800;display:grid;place-items:center;flex:none}
+.ws b{display:block;margin-bottom:2px}
+.ws span{color:var(--mute);font-size:14px}
+.wfoot{margin:16px 0 0;font-size:15px}
+.wfoot b{color:var(--gold)}
+.qm{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--mute);color:var(--mute);font-size:11px;font-weight:700;margin-left:6px;vertical-align:1px;background:none;padding:0;cursor:pointer;line-height:1}
+.qm:hover{border-color:var(--mint);color:var(--mint);text-decoration:none}
+.wbox.flash{animation:fl 1.2s}
+@keyframes fl{0%{border-color:var(--mint);box-shadow:0 0 0 4px rgba(78,240,200,.25)}100%{border-color:var(--line);box-shadow:none}}
+</style>
+<section class="what" id="what"><div class="wrap"><div class="wbox" id="whatBox">
+  <h2>What's a floor?</h2>
+  <p>A floor is a price a fobo.fun token can't fall below. Here's how it works, in three steps.</p>
+  <div class="wsteps">
+    <div class="ws"><div class="num">1</div><div><b>Every trade pays a small fee</b><span>Each buy or sell on fobo.fun pays 2.5%. Most of that, 1.5% of the trade, goes into a pot of ETH.</span></div></div>
+    <div class="ws"><div class="num">2</div><div><b>The pot waits under the price</b><span>That ETH sits as a standing buy order below the current price. If the price drops to it, the pot buys tokens back and stops the fall.</span></div></div>
+    <div class="ws"><div class="num">3</div><div><b>The floor only goes up</b><span>More trading means a bigger pot, so the floor rises over time. Nobody can pull it out, and it never moves down.</span></div></div>
+  </div>
+  <p class="wfoot">So the <b>max drop</b> is the worst case: how far the price could fall from today before the floor catches it. A smaller number means less to lose.</p>
+</div></div></section>
+<style>
 .mkt{padding:6px 0 10px}
 .mhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .mhead h2{font-size:26px;margin:0}
@@ -441,10 +469,10 @@ const daysAgo = t => { if (!t) return ''; const d = (Date.now() / 1000 - t) / 86
 function checks(r, t) {
   const out = [];
   if (r.untraded) return [['warn', 'No trading yet', 'Over 99% of the supply is still in the pool, so there is nothing to judge yet.']];
-  if (r.downside == null) out.push(['warn', 'No floor found yet', 'The floor wall appears once the token has traded.']);
+  if (r.downside == null) out.push(['warn', 'No floor found yet', 'The floor pot fills up once the token starts trading.']);
   else if (r.downside <= 0.3) out.push(['good', `Floor is close: worst case −${pct(r.downside)}`, 'Even if everyone sold, the floor catches the price near here.']);
-  else if (r.downside <= 0.9) out.push(['warn', `Floor is ${pct(r.downside)} below the price`, 'Normal for a young token, but a real drop is possible before the floor starts buying.']);
-  else out.push(['bad', `Floor is far: up to −${pct(r.downside)}`, 'The price can fall a long way before the floor catches it.']);
+  else if (r.downside <= 0.9) out.push(['warn', `Floor is ${pct(r.downside)} below the price`, 'Normal for a young token, but the price could still drop a lot before the floor pot starts buying.']);
+  else out.push(['bad', `Floor is far: up to −${pct(r.downside)}`, 'The price could fall a long way before the floor pot starts buying.']);
   if (r.top10 != null) {
     if (r.top10 > 0.5) out.push(['bad', `Top 10 wallets hold ${pct(r.top10)}`, 'A few wallets could move the price a lot.']);
     else if (r.top10 > 0.25) out.push(['warn', `Top 10 wallets hold ${pct(r.top10)}`, 'Ownership is somewhat concentrated.']);
@@ -553,13 +581,13 @@ function renderGauge(t, r, qu) {
         ${dn != null ? `<span class="tag" style="bottom:calc(${wallH}% + 6px);background:var(--gold);color:#2a1d00">Floor</span>` : ''}
       </div>
       <div>
-        <div class="mute" style="font-size:14px;font-weight:500">Worst-case drop</div>
+        <div class="mute" style="font-size:14px;font-weight:500">Max drop (worst case)<a class="qm" href="#what" data-what title="What's a floor?">?</a></div>
         <div class="big" style="color:${col}">${dn == null ? '—' : '−' + pct(dn)}</div>
         <p class="lede">${dn == null ? 'No floor wall found yet.' : dn < 0.02 ? 'The price is sitting right on its floor.' : `If everyone sold, the floor would catch the price at <b>${money(r.floorPrice)}</b>.`}</p>
         <div class="rows">
           <div class="kv"><span class="mute">Price now</span><b>${money(r.price)}</b></div>
-          <div class="kv"><span class="mute">Floor price</span><b style="color:var(--gold)">${r.floorPrice ? money(r.floorPrice) : '—'}</b></div>
-          <div class="kv"><span class="mute">Waiting in the floor</span><b>${r.depth ? `${fmt(r.depth)} ${esc(qs)}${qu ? ' · ' + usd(r.depth * qu) : ''}` : '—'}</b></div>
+          <div class="kv"><span class="mute">Floor price<a class="qm" href="#what" data-what title="What's a floor?">?</a></span><b style="color:var(--gold)">${r.floorPrice ? money(r.floorPrice) : '—'}</b></div>
+          <div class="kv"><span class="mute">ETH in the floor pot</span><b>${r.depth ? `${fmt(r.depth)} ${esc(qs)}${qu ? ' · ' + usd(r.depth * qu) : ''}` : '—'}</b></div>
           <div class="kv"><span class="mute">Times the floor rose</span><b>${r.steps ?? 0}</b></div>
         </div>
       </div>
@@ -622,8 +650,8 @@ const LISTS = [
   { k: 'vol', name: 'Volume 24h', blurb: 'Where the trading is: most volume in the last 24 hours.', key: o => o.vol24Eth, ok: o => o.vol24Eth > 0, show: o => money(o.vol24Eth) },
   { k: 'holders', name: 'Holders', blurb: 'Tokens with the most wallets holding them.', key: o => o.holders, ok: o => o.holders > 0, show: o => o.holders.toLocaleString() },
   { k: 'gain', name: 'Top gainers', blurb: 'Biggest price moves up in the last 24 hours (3+ trades).', key: o => o.change24, ok: o => o.trades24 >= 3 && o.change24 > 0, show: o => chg(o.change24) },
-  { k: 'floor', name: 'Closest to floor', blurb: 'Smallest worst-case drop: the price is close to a floor that only goes up. Only tokens with 25+ holders and a floor wall of 0.1 ETH or more.', key: o => -o.downside, ok: o => o.downside != null && o.depthEth >= 0.1 && o.holders >= 25, show: o => o.downside < 0.005 ? 'At floor' : '−' + pct(o.downside) },
-  { k: 'depth', name: 'Deepest floors', blurb: 'The most ETH waiting in the floor wall to buy tokens back.', key: o => o.depthEth, ok: o => o.depthEth > 0, show: o => money(o.depthEth) },
+  { k: 'floor', name: 'Closest to floor', blurb: 'Tokens trading close to their floor, so the most you could lose from here is small. Only tokens with 25+ holders and at least 0.1 ETH in the floor pot.', key: o => -o.downside, ok: o => o.downside != null && o.depthEth >= 0.1 && o.holders >= 25, show: o => o.downside < 0.005 ? 'At floor' : '−' + pct(o.downside) },
+  { k: 'depth', name: 'Deepest floors', blurb: 'Tokens with the most ETH in their floor pot, ready to buy back if the price drops.', key: o => o.depthEth, ok: o => o.depthEth > 0, show: o => money(o.depthEth) },
   { k: 'trades', name: 'Most traded', blurb: 'Most trades in the last 24 hours.', key: o => o.trades24, ok: o => o.trades24 > 0, show: o => o.trades24.toLocaleString() },
   { k: 'new', name: 'Newest', blurb: 'The latest fobo.fun launches.', key: o => o._block, ok: () => true, show: o => daysAgo(o._time) },
 ];
@@ -642,13 +670,15 @@ function renderTable() {
     { k: 'mcap', h: 'Market cap', v: o => money(o.mcapEth) },
     { k: 'vol', h: 'Volume 24h', v: o => money(o.vol24Eth) },
     { k: 'holders', h: 'Holders', v: o => (o.holders || 0).toLocaleString() },
-    { k: 'floor', h: 'Floor drop', v: o => o.downside == null ? '—' : o.downside < 0.005 ? 'At floor' : '−' + pct(o.downside) },
+    { k: 'floor', h: 'Max drop', v: o => o.downside == null ? '—' : o.downside < 0.005 ? 'At floor' : '−' + pct(o.downside) },
   ].filter(c => c.k !== L.k).slice(0, 3);
-  const head = `<div class="tr h"><span class="rk">#</span><span class="tk">Token</span><span>${esc(L.name)}</span><span>Price</span>${COLS.map((c, i) => `<span class="c${i + 3}">${c.h}</span>`).join('')}</div>`;
+  const head = `<div class="tr h"><span class="rk">#</span><span class="tk">Token</span><span>${esc(L.name)}</span><span>Price</span>${COLS.map((c, i) => `<span class="c${i + 3}">${c.h}${c.k === 'floor' ? '<a class=\"qm\" href=\"#what\" data-what title=\"What is a floor?\">?</a>' : ''}</span>`).join('')}</div>`;
   const body = rows.slice(0, listN).map((o, i) => { const t = o._t; return `<button class="tr" data-pick="${t.token}"><span class="rk">${i + 1}</span><span class="tk">${avatar(t)}<span><b>${esc(t.symbol)}</b><small>${esc((t.name || '').slice(0, 24))}</small></span></span><span class="hl">${L.show(o)}</span><span>${priceUsd(o)}</span>${COLS.map((c, j) => `<span class="c${j + 3}">${c.v(o)}</span>`).join('')}</button>`; }).join('');
   $('tbl').innerHTML = head + (body || '<p class="mute" style="padding:18px">Nothing here yet.</p>') + (rows.length > listN ? `<button class="more" id="moreBtn">Show more (${Math.min(rows.length - listN, 35)} more)</button>` : '');
   const mb = $('moreBtn'); if (mb) mb.onclick = () => { listN += 35; renderTable(); };
 }
+
+document.addEventListener('click', e => { const q = e.target.closest('[data-what]'); if (!q) return; e.preventDefault(); e.stopPropagation(); if (!$('v-check').hidden) { $('what').scrollIntoView({ block: 'start' }); const b = $('whatBox'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); } });
 
 // ---------- search ----------
 let hi = -1, matches = [];
@@ -744,8 +774,8 @@ function renderAbout() {
   <h2>Where the numbers come from</h2>
   <ul>
     <li><b>Price:</b> the token's latest trade in its Uniswap v4 pool.</li>
-    <li><b>Floor:</b> fobo's hook keeps a wall of ETH (or FOBO) just below the price, ready to buy tokens back. It moves up as trading tax comes in. We rebuild it from the pool's liquidity events.</li>
-    <li><b>Worst-case drop:</b> how far the price can fall before that wall starts buying.</li>
+    <li><b>Floor:</b> part of every trade's fee goes into a pot of ETH (or FOBO) that sits just below the price, ready to buy tokens back. As the pot grows, the floor moves up, never down. We rebuild it from the pool's liquidity events.</li>
+    <li><b>Max drop:</b> how far the price can fall before that wall starts buying.</li>
     <li><b>Holders:</b> rebuilt from every transfer of the token, leaving out the pool and hook.</li>
     <li><b>Launch buyers:</b> every buy in the first 60 seconds. Three or more wallets in one block is flagged as a bundle.</li>
   </ul>
