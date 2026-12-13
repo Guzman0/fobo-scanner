@@ -365,7 +365,7 @@ async function getLogs(filter, from, to) {
   if (to - from > MAX) { const out = []; for (let f = from; f <= to; f += MAX) out.push(...await getLogs(filter, f, Math.min(f + MAX - 1, to))); return out; }
   try { return await rpc('eth_getLogs', [{ ...filter, fromBlock: hex(from), toBlock: hex(to) }]); }
   catch (e) {
-    if (!/limit|exceed|too many/i.test(e.message) || from >= to) throw e;
+    if (!/limit|exceed|too many|response size|timed out|timeout/i.test(e.message) || from >= to) throw e;
     const m = Math.floor((from + to) / 2);
     return [...await getLogs(filter, from, m), ...await getLogs(filter, m + 1, to)];
   }

@@ -67,7 +67,7 @@ async function getLogs(filter, from, to, maxSpan, label) {
 async function getRange(filter, f, t) {
   try { return await rpc('eth_getLogs', [{ ...filter, fromBlock: hex(f), toBlock: hex(t) }]); }
   catch (e) {
-    if (!e.rpc || f >= t || !/limit|exceed|too many|response size/i.test(e.message) || /selectors/i.test(e.message)) throw e;
+    if (!e.rpc || f >= t || !/limit|exceed|too many|response size|timed out|timeout/i.test(e.message) || /selectors/i.test(e.message)) throw e;
     const m = Math.floor((f + t) / 2);
     return [...await getRange(filter, f, m), ...await getRange(filter, m + 1, t)];
   }
