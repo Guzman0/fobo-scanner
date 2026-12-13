@@ -577,6 +577,7 @@ function checks(r, t) {
   // each check: [level, title, explanation, evidence links [{label, href}]]
   const E = r.ev || {}, out = [];
   if (r.untraded) return [['warn', 'No trading yet', 'Over 99% of the supply is still in the pool, so there is nothing to judge yet.', E.launch || []]];
+  if (r.soldOut) out.push(['bad', 'Buyers have sold out', 'People did trade it, but over 99% of the supply is back in the pool: almost every buyer has exited.', E.sells || E.launch || []]);
   if (r.decUnknown) out.push(['warn', 'Token decimals couldn\'t be read', 'Amounts below assume 18 decimals and are unverified.', E.launch || []]);
   if (r.downside == null) out.push(['warn', 'No floor found yet', 'The floor pot fills up once the token starts trading.', E.floor || []]);
   else if (r.downside <= 0.3) out.push(['good', `Close to floor: −${pct(r.downside)}`, 'In its pair, the floor would start buying not far below today\'s price.', E.floor]);
@@ -668,7 +669,10 @@ async function openReport(addr, scroll) {
     renderGauge(t, r, qu);
     step(1);
     const h = await holders(t); if (current !== t.token) return;
-    r.untraded = h.inPool / h.supply > 0.99;
+    const backInPool = h.inPool / h.supply > 0.99;
+    const traded = [...h.flows.values()].some(f => f.bought > 0n);
+    r.untraded = backInPool && !traded;
+    r.soldOut = backInPool && traded;
     const lk = h.list.find(x => x.a === LOCK); r.lockedShare = lk ? lk.v / h.supply : 0;
     // concentration of freely tradable wallets (vesting lock reported separately)
     const free = h.list.filter(x => x.a !== LOCK);
