@@ -165,6 +165,9 @@ button{font:inherit;cursor:pointer}
 .mini{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px}
 .mini b{display:block;font-size:16px}
 .mini span{color:var(--mute)}
+.mini.tap{cursor:pointer;color:inherit;font:inherit;text-align:left}
+.mini.tap:hover{border-color:var(--mint)}
+.mini.tap span{color:var(--mint)}
 .sechead{font-size:26px;margin:34px 0 12px}
 </style>
 <section class="mkt"><div class="wrap">
@@ -630,7 +633,7 @@ function shell(t) {
         <button class="btn" id="share">Copy link</button>
       </div>
     </div>
-    ${(() => { const o = S.get(t.token); if (!o) return ''; return `<div class="minis"><div class="mini"><span>Market cap</span><b>${money(o.mcapEth)}</b></div><div class="mini"><span>Volume 24h</span><b>${money(o.vol24Eth)}</b></div><div class="mini"><span>24h change</span><b>${chg(o.change24)}</b></div><div class="mini"><span>Holders</span><b>${(o.holders || 0).toLocaleString()}</b></div><div class="mini"><span>Trades 24h</span><b>${(o.trades24 || 0).toLocaleString()}</b></div></div>`; })()}
+    ${(() => { const o = S.get(t.token); if (!o) return ''; return `<div class="minis"><div class="mini"><span>Market cap</span><b>${money(o.mcapEth)}</b></div><div class="mini"><span>Volume 24h</span><b>${money(o.vol24Eth)}</b></div><div class="mini"><span>24h change</span><b>${chg(o.change24)}</b></div><button class="mini tap" data-open="dHolders"><span>Holders ›</span><b>${(o.holders || 0).toLocaleString()}</b></button><button class="mini tap" data-open="dTrades"><span>Trades 24h ›</span><b>${(o.trades24 || 0).toLocaleString()}</b></button></div>`; })()}
     <div class="steps" id="steps"><span class="st on" data-s="0">Price and floor</span><span class="st" data-s="1">Holders</span><span class="st" data-s="2">Launch buyers</span></div>
     <div class="main">
       <div class="card" style="background:var(--bg2)" id="gaugeBox"><div class="sk" style="height:300px"></div></div>
@@ -763,7 +766,7 @@ function renderVerdict(t, r) {
 function renderMore(t, r, h, buys, bundled) {
   const qs = qsym(t.quote), creator = (t.creator || '').toLowerCase();
   const sniperSet = new Set(buys.map(b => b.wallet));
-  const top = h.list.slice(0, 10), max = top[0] ? top[0].v / h.supply : 1;
+  const top = h.list.slice(0, 500), max = top[0] ? top[0].v / h.supply : 1;
   const bars = top.map((x, i) => {
     const sh = x.v / h.supply;
     const tags = (x.a === LOCK ? '<span class="badge s">fobo.fun vesting lock (creator\'s locked tokens)</span>' : '') + (x.a === creator ? '<span class="badge c">creator</span>' : '') + (sniperSet.has(x.a) && x.a !== creator && x.a !== LOCK ? '<span class="badge b">sniper</span>' : '');
@@ -771,10 +774,14 @@ function renderMore(t, r, h, buys, bundled) {
   }).join('');
   const tl = buys.slice(0, 30).map(b => `<div class="tlr"><span class="w">+${b.sec}s</span><span>${b.wallet ? xlink('address', b.wallet) : '?'}${b.routed ? `<span class="badge s" title="Sent by ${b.sender}">via router</span>` : ''}${b.locked ? '<span class="badge s">locked</span>' : ''}${b.wallet === creator ? '<span class="badge c">creator</span>' : ''}${bundled.has(b.wallet) ? '<span class="badge b">suspected bundle</span>' : ''}${(() => { const sh = b.wallet && b.wallet !== creator ? soldShare(h, b.wallet) : null; const mv = b.wallet ? movedShare(h, b.wallet) : null; return sh == null ? '' : (sh >= 0.95 ? '<span class="badge b">sold all</span>' : sh > 0.02 ? `<span class="badge c">sold ${pct(sh)}</span>` : mv > 0.5 ? '' : '<span class="badge s">holding</span>') + (mv > 0.05 ? `<span class="badge c">moved ${pct(mv)} to another wallet</span>` : ''); })()}</span><span>${fmt(b.spent)} ${esc(qs)} · ${pct(b.got / h.supply)} ${xlink('tx', b.tx, '↗')}</span></div>`).join('');
   $('more').innerHTML = `
-    <details>
+    <details id="dHolders">
       <summary><h3>Who holds it</h3><span class="pill">${h.list.length.toLocaleString()} holders · top 10 own ${pct(r.top10)}</span></summary>
       <div class="dbody"><div class="bars">${bars || '<p class="mute">No holders yet.</p>'}</div>
       <p class="mute" style="font-size:13px;margin:12px 0 0">The pool and the floor hook are left out. ${fmt(h.inPool)} ${esc(t.symbol)} is still in the pool. Creator: ${t.creator ? xlink('address', t.creator) : 'unknown'}.</p></div>
+    </details>
+    <details id="dTrades">
+      <summary><h3>Trades in the last 24 hours</h3><span class="pill">tap to load</span></summary>
+      <div class="dbody" id="tradesBody"><p class="mute">Loading…</p></div>
     </details>
     <details>
       <summary><h3>Who bought in the first minute</h3><span class="pill">${buys.length} buys${bundled.size ? ` · ${bundled.size} in suspected bundles` : ''}</span></summary>
@@ -789,8 +796,46 @@ function renderMore(t, r, h, buys, bundled) {
         <div><span class="mute">Launch transaction</span>${xlink('tx', t.tx, `<span class="mono">${short(t.tx)}</span>`)}</div>
         <div><span class="mute">Floor hook</span>${xlink('address', HOOK, `<span class="mono">${short(HOOK)}</span>`)}</div>
       </div>
-    </details>`;
+    </details>`;  $('dTrades').addEventListener('toggle', e => { if (e.target.open) loadTrades(t, h); });
 }
+// last 24 hours of trades for one pool, newest first, loaded only when asked for
+async function loadTrades(t, h) {
+  const box = $('tradesBody'); if (!box || box.dataset.done) return; box.dataset.done = '1';
+  try {
+    const qs = qsym(t.quote), now = Math.floor(Date.now() / 1000);
+    const from = Math.max(t.block, head - 900000);
+    const logs = await getLogs({ address: PM, topics: [T.swap, t.id] }, from, head);
+    const sw = logs.map(decSwap).reverse().slice(0, 150);
+    const blocks = [...new Set(sw.map(x => x.block))];
+    const ts = new Map();
+    for (let i = 0; i < blocks.length; i += 20) {
+      const ch = blocks.slice(i, i + 20);
+      const rr = await rpcBatch(ch.map(b => ({ method: 'eth_getBlockByNumber', params: [hex(b), false] })));
+      ch.forEach((b, k) => ts.set(b, rr[k] ? parseInt(rr[k].timestamp, 16) : null));
+    }
+    const day = sw.filter(x => ts.get(x.block) != null && now - ts.get(x.block) <= 86400);
+    const hashes = [...new Set(day.map(x => x.tx))];
+    const who = new Map();
+    for (let i = 0; i < hashes.length; i += 20) {
+      const ch = hashes.slice(i, i + 20);
+      const rr = await rpcBatch(ch.map(x => ({ method: 'eth_getTransactionByHash', params: [x] })));
+      ch.forEach((x, k) => who.set(x, rr[k] && rr[k].from ? rr[k].from.toLowerCase() : null));
+    }
+    const qd = Math.pow(10, qdec(t.quote));
+    const ago = s => { const d = now - s; return d < 60 ? d + 's ago' : d < 3600 ? Math.round(d / 60) + 'm ago' : Math.round(d / 3600) + 'h ago'; };
+    const rows = day.map(x => {
+      const buy = x.a1 > 0n, tok = units(buy ? x.a1 : -x.a1, h.dec), q = Number(buy ? -x.a0 : x.a0) / qd, w = who.get(x.tx);
+      return `<div class="tlr"><span class="w">${ago(ts.get(x.block))}</span><span><span class="badge ${buy ? 's' : 'b'}">${buy ? 'buy' : 'sell'}</span> ${w ? xlink('address', w) : '?'}</span><span>${fmt(q)} ${esc(qs)} · ${fmt(tok)} ${esc(t.symbol)} ${xlink('tx', x.tx, '↗')}</span></div>`;
+    }).join('');
+    box.innerHTML = rows ? `<div class="tl">${rows}</div><p class="mute" style="font-size:13px;margin:12px 0 0">Newest first. The wallet shown is the one that sent the transaction.</p>` : '<p class="mute">No trades in the last 24 hours.</p>';
+    const pill = $('dTrades').querySelector('.pill'); if (pill) pill.textContent = `${day.length} trade${day.length === 1 ? '' : 's'}`;
+  } catch (e) { delete box.dataset.done; box.innerHTML = `<p class="err">Couldn't load trades right now (${esc(e.message)}). Close and reopen to try again.</p>`; }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.mini.tap'); if (!b) return;
+  const d = $(b.dataset.open); if (!d) return;
+  d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 
 // ---------- stats & lists ----------
 let S = new Map(), statsMeta = null;
